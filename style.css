@@ -49,6 +49,10 @@ html, body {
   gap: 6px;
 }
 
+#menu[hidden] {
+  display: none;
+}
+
 #menu-list {
   display: flex;
   flex-direction: column;
@@ -99,5 +103,31 @@ html, body {
 #menu .adjustment span {
   flex: 1;
   min-width: 140px;
+  text-align: center;
+}
+
+#clock, #finish {
+  position: fixed;
+  color: #fff;
+  font: bold 24px sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  white-space: pre-line;
+  pointer-events: none;
+}
+
+#clock {
+  top: 14px;
+  left: 14px;
+}
+
+#finish {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 24px 36px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 28px;
   text-align: center;
 }

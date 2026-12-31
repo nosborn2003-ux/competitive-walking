@@ -13,7 +13,26 @@ let cameraLead = 0;      // how far the camera has turned without steering you
 let contacts = [];
 const touchingWall = { left: false, right: false, back: false, end: false };
 
+// Back to the start with a new crowd.
+function startRun(seed) {
+  crowdSeed = seed;
+  Object.assign(player, { x: 0, y: 0, heading: 0, speed: 0, stumble: 0 });
+  cameraHeading = cameraSpin = cameraLead = 0;
+  catchingUp = false;
+  contacts = [];
+  for (const wall in touchingWall) touchingWall[wall] = false;
+  for (const kiosk of kiosks) kiosk.touchingPlayer = false;
+  crowd.start(seed);
+  run.reset();
+}
+
+window.addEventListener("pointerdown", () => {
+  if (run.canRestart()) startRun(newCrowdSeed());
+});
+
 function update(dt) {
+  if (run.isFinished()) return;
+  run.tick(dt, isStickHeld());
   movePlayer(dt);
   crowd.update(dt);
   contacts = [];
@@ -21,6 +40,7 @@ function update(dt) {
   touchKiosks();
   touchWalls();
   moveCamera(dt);
+  if (player.y >= CONFIG.corridor.length) run.end();
 }
 
 function movePlayer(dt) {
@@ -96,8 +116,10 @@ function touchKiosks() {
 function touchWalls() {
   const corridor = CONFIG.corridor;
   const side = corridor.width / 2 - player.radius;
-  const back = -corridor.extraEnds + player.radius;
-  const end = corridor.length + corridor.extraEnds - player.radius;
+  const back = -corridor.behindStart + player.radius;
+  // The far wall has an opening at the door.
+  const atDoor = Math.abs(player.x - CONFIG.door.x) < CONFIG.door.width / 2 - player.radius;
+  const end = atDoor ? Infinity : corridor.length - player.radius;
   touchingWall.left = touch(player.x + side, touchingWall.left, -1, 0, 0, 0);
   touchingWall.right = touch(side - player.x, touchingWall.right, 1, 0, 0, 0);
   touchingWall.back = touch(player.y - back, touchingWall.back, 0, -1, 0, 0);
@@ -187,6 +209,8 @@ function frame(now) {
   const steps = Math.ceil(elapsed / MAX_STEP);
   for (let i = 0; i < steps; i++) update(elapsed / steps);
   render(player, crowd.people, cameraHeading);
+  run.show();
   requestAnimationFrame(frame);
 }
+startRun(crowdSeed);
 requestAnimationFrame(frame);

@@ -111,16 +111,23 @@ const CONFIG = {
     gapVariation: 3,      // up to this much more or less
     height: 1.1,
     firstAt: 10,          // open floor after the start
-    clearEnd: 5,          // open floor before the destination
+    clearEnd: 5,          // open floor before the door
     layout: 1,            // change this number for a different arrangement
     crowdSeesAt: 6,       // how far ahead people start walking around one
   },
 
   corridor: {
-    length: 100,          // from the start to the destination
-    extraEnds: 10,        // extra corridor behind the start and past the destination
+    length: 110,          // from the start to the wall with the door
+    behindStart: 10,      // extra corridor behind the start
     width: 8,
     wallHeight: 3,
+  },
+
+  // The green door in the far wall. Walking through it finishes the run.
+  door: {
+    width: 3,
+    height: 2.6,
+    x: 0,                 // 0 = middle of the wall, negative = left, positive = right
   },
 
   keys: {

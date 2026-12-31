@@ -5,15 +5,15 @@ const crowd = (function () {
   const people = [];
   const bunches = [];
   const corridor = CONFIG.corridor;
-  const startY = -corridor.extraEnds;
-  const endY = corridor.length + corridor.extraEnds;
+  const startY = -corridor.behindStart;
+  const endY = corridor.length;
   const loopLength = endY - startY + 1; // people walk half a meter past each end
   const SIGHT = 8; // people further away than this along the corridor are ignored
   const RADIANS = Math.PI / 180;
 
   // Random numbers that repeat for the same seed, so versions can be compared with
   // the same starting crowd.
-  const nextRandom = makeRandom(crowdSeed);
+  let nextRandom;
 
   function random(min, max) {
     return min + nextRandom() * (max - min);
@@ -356,11 +356,17 @@ const crowd = (function () {
     }
   }
 
-  addBunches();
-  while (people.length < CONFIG.crowd.people) addPerson(CONFIG.walker);
-  for (const person of people) {
-    for (const kiosk of kiosks) pushOutOfKiosk(kioskContact(kiosk, person), person);
+  // Replace everyone with a new crowd. The same seed always gives the same crowd.
+  function start(seed) {
+    nextRandom = makeRandom(seed);
+    people.length = 0;
+    bunches.length = 0;
+    addBunches();
+    while (people.length < CONFIG.crowd.people) addPerson(CONFIG.walker);
+    for (const person of people) {
+      for (const kiosk of kiosks) pushOutOfKiosk(kioskContact(kiosk, person), person);
+    }
   }
 
-  return { people, update };
+  return { people, update, start };
 })();

@@ -2,12 +2,13 @@
 //
 // The choice is kept in the page address, and every change reloads the page. This
 // file runs before the rest of the game, so the other files just read CONFIG.
+// Players don't see the menu. To show it, add ?test to the end of the address.
 
-const crowdSeed = (function () {
+let crowdSeed = (function () {
   const address = new URLSearchParams(location.search);
   const presetNames = Object.keys(PRESETS);
   const preset = presetNames.includes(address.get("preset")) ? address.get("preset") : presetNames[0];
-  const seed = Number(address.get("crowd")) || 1;
+  const seed = Number(address.get("crowd")) || newCrowdSeed();
 
   // The preset first, then any toggles flipped by hand.
   applyChanges(CONFIG, PRESETS[preset], "");
@@ -53,6 +54,7 @@ const crowdSeed = (function () {
   // --- The menu itself ---
 
   const menu = document.getElementById("menu");
+  menu.hidden = !address.has("test"); // only shown when the address ends with ?test
   const list = document.createElement("div");
   list.id = "menu-list";
   list.hidden = true;
@@ -63,22 +65,22 @@ const crowdSeed = (function () {
   menu.append(list);
 
   for (const name of presetNames) {
-    addButton(list, name, name === preset, () => go({ preset: name, crowd: seed }));
+    addButton(list, name, name === preset, () => go({ test: "", preset: name, crowd: crowdSeed }));
   }
   addLine();
   for (const [name, on] of Object.entries(CONFIG.toggles)) {
     addButton(list, `${name}: ${on ? "on" : "off"}`, on, () => {
       address.set(name, on ? "off" : "on");
-      go(address);
+      goSameCrowd();
     });
   }
   for (const adjustment of ADJUSTMENTS) {
     if (!adjustment.needs || CONFIG.toggles[adjustment.needs]) addAdjustment(adjustment);
   }
   addLine();
-  const restart = addButton(list, "Restart", false, () => go(address));
+  const restart = addButton(list, "Restart", false, goSameCrowd);
   addButton(list, "New crowd", false, () => {
-    address.set("crowd", 1 + Math.floor(Math.random() * 9999));
+    address.set("crowd", newCrowdSeed());
     go(address);
   });
 
@@ -121,6 +123,12 @@ const crowdSeed = (function () {
     list.append(document.createElement("hr"));
   }
 
+  // Keep the crowd that is on screen, so versions can be compared.
+  function goSameCrowd() {
+    address.set("crowd", crowdSeed);
+    go(address);
+  }
+
   function go(choices) {
     const next = "?" + new URLSearchParams(choices).toString();
     if (next === location.search) location.reload();
@@ -129,3 +137,9 @@ const crowdSeed = (function () {
 
   return seed;
 })();
+
+// Every run gets a new crowd, unless the test menu asks for the same one.
+function newCrowdSeed() {
+  return 1 + Math.floor(Math.random() * 999999);
+}
+

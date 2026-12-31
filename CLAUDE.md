@@ -69,17 +69,17 @@ Add to this section only when the designer makes a decision, in their words.
   people, where the tell is what they look like. Someone on their phone walks at
   an angle, a baby moves more randomly, families walk side by side to block it.
 - **Race:** the clock for the prototype. It starts when you first move, stops
-  when you reach the destination, and shows your best time.
-- **Place:** one plain straight corridor with walls on both sides and the
-  destination at the far end. About 100 m long and 8 m wide to start.
-- **Look:** you're one color, the crowd is another, and the destination is a
-  marked strip on the floor. Each block has a front you can recognize. Your head
+  when you walk through the green door, and shows your best time. New crowd each
+  restart; the kiosks stay the same.
+- **Place:** one plain straight corridor with walls on both sides. The exit is a
+  large green door in the far wall that you have to walk through, not the entire
+  wall.
+- **Look:** you're one color, the crowd is another. Each block has a front you can recognize. Your head
   is a different color, because in third person you can't see your face.
 - **Sound:** none yet.
 - **Text:** your time and best time, with a tap to restart after you finish.
-- **Current focus:** pause on the clock and destination until the overall feel of
-  movement and avoiding feels really good. The core problem is that going fast
-  has no downside: it's easy and optimal to hold forward at max speed.
+- **Movement:** feels good. Maneuvering is the main thing and slowing down is
+  secondary (maybe come back to add it).
 - **Test menu:** presets and toggles for different settings and prototype
   builds, to quickly play different versions. Presets are in `presets.js`. One
   toggle per mechanic. When a winner
@@ -97,6 +97,8 @@ Add to this section only when the designer makes a decision, in their words.
   about half the corridor, and part for you less than people walking alone. A
   tight side-by-side row stays special to families.
 - **Test menu adjustments:** a few numbers can be changed in the menu.
+- **Test menu hidden for testers:** it only shows when the address ends with
+  `?test`.
 - **Legs:** a really simple leg movement animation that matches each person's
   speed.
 - **Setting:** the original inspiration is a mall, with kiosks in the middle of
@@ -107,3 +109,4 @@ Add to this section only when the designer makes a decision, in their words.
 - **Default version:** kiosks + light clumps feels really good: actually finding
   gaps and doing a lot more lateral maneuvering, which is a huge part of the feel
   wanted.
+- **Solo first:** build the solo structure before any multiplayer race.

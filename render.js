@@ -9,6 +9,7 @@ const render = (function () {
     background: [0.73, 0.77, 0.8],
     corridor: [0.8, 0.8, 0.76],
     kiosk: [0.72, 0.56, 0.4],
+    door: [0.15, 0.75, 0.3],
     player: [0.9, 0.35, 0.2],
     playerHead: [0.15, 0.13, 0.3],
     crowd: [0.35, 0.5, 0.68],
@@ -84,6 +85,7 @@ const render = (function () {
     setCamera(player, cameraHeading);
     drawCorridor();
     for (const kiosk of kiosks) drawKiosk(kiosk);
+    drawDoor();
     drawPerson(player, COLORS.player, COLORS.playerHead);
     for (const person of people) drawPerson(person, COLORS.crowd, COLORS.crowd);
   }
@@ -117,15 +119,22 @@ const render = (function () {
   // the camera and the corridor are not drawn, so they never block the view.
   function drawCorridor() {
     const c = CONFIG.corridor;
-    const fullLength = c.length + c.extraEnds * 2;
+    const fullLength = c.length + c.behindStart;
     gl.cullFace(gl.FRONT);
     gl.uniform1f(uniform.uNormalSign, -1);
     gl.uniform1f(uniform.uTile, FLOOR_TILE);
-    drawBox({ x: 0, y: c.length / 2, heading: 0 }, [c.width, c.wallHeight, fullLength],
+    drawBox({ x: 0, y: (c.length - c.behindStart) / 2, heading: 0 }, [c.width, c.wallHeight, fullLength],
       [0, c.wallHeight / 2, 0], COLORS.corridor, 30);
     gl.uniform1f(uniform.uTile, 0);
     gl.uniform1f(uniform.uNormalSign, 1);
     gl.cullFace(gl.BACK);
+  }
+
+  function drawDoor() {
+    const { x, width, height } = CONFIG.door;
+    const thickness = 0.1;
+    drawBox({ x, y: CONFIG.corridor.length - thickness / 2, heading: 0 },
+      [width, height, thickness], [0, height / 2, 0], COLORS.door, 36);
   }
 
   function drawKiosk(kiosk) {
