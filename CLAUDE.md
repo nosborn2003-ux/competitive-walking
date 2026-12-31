@@ -100,7 +100,8 @@ Add to this section only when the designer makes a decision, in their words.
 - **Music:** "Mall stroll" for the title screen and "Power walk" for the actual game.
 - **Mute button:** on the start and finish screen.
 - **Restart during a run:** a button in the top right.
-- **How to move:** "Drag to walk" shows until you first move.
+- **Instructions:** how to move, what the goal is and what to avoid. They show until
+  you first move.
 - **Text:** your time and best time, on the start and finish screen.
 - **Movement:** feels good. Maneuvering is the main thing and slowing down is
   secondary (maybe come back to add it).

@@ -38,6 +38,7 @@ const COLORS = {
   // --- During a run ---
   clockText: "#33241c",
   clockShadow: "#ffffff66",   // see-through
+  hintPanel: "#e5cfaee6",     // behind the instructions; slightly see-through
   stickRing: "#ffffffb3",     // see-through
   stickFill: "#00000033",     // see-through
   stickKnob: "#ffffffcc",     // see-through
