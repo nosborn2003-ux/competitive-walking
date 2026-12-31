@@ -8,4 +8,7 @@
 
 const PRESETS = {
   "Current": {},
+
+  // An angle that is never reached, so the fast catch-up never starts.
+  "Old camera": { camera: { sharpTurnAngle: 360 } },
 };

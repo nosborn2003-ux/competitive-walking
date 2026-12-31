@@ -37,6 +37,10 @@ const CONFIG = {
     height: 2.8,
     lookAhead: 3,         // how far in front of you the camera aims
     swingSpeed: 50,       // fastest it swings around behind you, degrees per second
+    sharpTurnAngle: 70,   // when you face this far away from the camera, it catches up fast
+    sharpSwingSpeed: 180, // fastest it swings while catching up, degrees per second
+    sharpSwingTime: 0.35, // higher = catches up more gently
+    swingSmoothing: 0.12, // higher = the swing starts and stops more softly
     fieldOfView: 60,      // up-down viewing angle
     minSideView: 45,      // smallest left-right viewing angle, for upright phones
     topDownHeight: 16,

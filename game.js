@@ -5,6 +5,9 @@ const MAX_STEP = 1 / 120; // long frames are split up, so speed doesn't depend o
 const topSpeed = CONFIG.momentum.topSpeed;
 
 let cameraHeading = 0;
+let cameraSpin = 0;      // how fast the camera is turning, radians per second
+let catchingUp = false;  // the camera is swinging fast after a sharp turn
+let cameraLead = 0;      // how far the camera has turned without steering you
 
 // What the player is touching: direction toward it, and its speed away from the player.
 let contacts = [];
@@ -26,9 +29,13 @@ function movePlayer(dt) {
   const push = Math.min(Math.hypot(stick.x, stick.y), 1);
   let turnLeft = 0; // how far you still have to turn
   if (push > 0) {
-    turnLeft = angleBetween(player.heading, cameraHeading + Math.atan2(stick.x, stick.y));
+    const stickAngle = Math.atan2(stick.x, stick.y);
+    cameraLead = limitLead(cameraLead, stickAngle);
+    turnLeft = angleBetween(player.heading, cameraHeading - cameraLead + stickAngle);
     const mostTurn = maxTurnSpeed() * dt;
     player.heading += clamp(turnLeft * ease(dt, cfg.turnTime), -mostTurn, mostTurn);
+  } else {
+    cameraLead = 0;
   }
   const forwardX = Math.sin(player.heading);
   const forwardY = Math.cos(player.heading);
@@ -115,10 +122,51 @@ function bump(closingSpeed) {
 }
 
 function moveCamera(dt) {
-  // The camera swings fastest when you walk sideways. It doesn't swing when you
-  // walk straight at it, because that would make you spin.
-  const swing = Math.sin(player.heading - cameraHeading) * (player.speed / topSpeed);
-  cameraHeading += swing * CONFIG.camera.swingSpeed * (Math.PI / 180) * dt;
+  const cfg = CONFIG.camera;
+  const radians = Math.PI / 180;
+  const behindBy = angleBetween(cameraHeading, player.heading);
+
+  const sharp = Math.abs(behindBy) > cfg.sharpTurnAngle * radians;
+  const finished = cameraLead === 0 && (isStickHeld() || Math.abs(behindBy) < 5 * radians);
+  if (sharp) catchingUp = true;
+  else if (finished) catchingUp = false;
+
+  let wantedSpin;
+  if (catchingUp) {
+    const fastest = cfg.sharpSwingSpeed * radians;
+    wantedSpin = clamp(behindBy / cfg.sharpSwingTime, -fastest, fastest);
+  } else {
+    // The normal gentle swing: fastest when you walk sideways at full speed.
+    wantedSpin = Math.sin(behindBy) * (player.speed / topSpeed) * cfg.swingSpeed * radians;
+  }
+  cameraSpin += (wantedSpin - cameraSpin) * ease(dt, cfg.swingSmoothing);
+  cameraHeading += cameraSpin * dt;
+
+  // The stick is relative to the camera, so a fast swing would keep turning you in
+  // circles. While catching up, remember the swing so it does not steer you.
+  if (catchingUp && isStickHeld()) cameraLead += cameraSpin * dt;
+}
+
+function isStickHeld() {
+  return stick.x !== 0 || stick.y !== 0;
+}
+
+// Hand control back as the thumb returns toward "up": the lead can never be more
+// than the stick's own angle, so up always means straight ahead on the screen.
+function limitLead(lead, stickAngle) {
+  const low = Math.min(0, stickAngle);
+  const high = Math.max(0, stickAngle);
+  // The same angle can be written three ways. Use the one that changes least.
+  let best = 0;
+  let leastChange = Infinity;
+  for (const same of [lead, lead - 2 * Math.PI, lead + 2 * Math.PI]) {
+    const limited = clamp(same, low, high);
+    if (Math.abs(limited - same) < leastChange) {
+      leastChange = Math.abs(limited - same);
+      best = limited;
+    }
+  }
+  return best;
 }
 
 let lastTime = performance.now();

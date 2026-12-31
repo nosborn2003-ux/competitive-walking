@@ -88,3 +88,6 @@ Add to this section only when the designer makes a decision, in their words.
   walk comes quickly, but a higher top speed takes a few clear seconds to build.
   Clumps in the crowd come next, then narrow points only if those two aren't
   enough.
+- **Camera:** follows smoothly while moving more or less forward, but adjusts
+  quicker if it gets too misaligned (a sharp turn of 90 degrees or more). So
+  it's generally smooth but can correct faster.
