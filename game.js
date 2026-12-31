@@ -1,0 +1,116 @@
+// Moves the player and the camera, handles bumps, and runs the game loop.
+// Angles are in radians here: 0 is forward along the corridor, positive is right.
+
+const MAX_STEP = 1 / 120; // long frames are split up, so speed doesn't depend on frame rate
+
+let cameraHeading = 0;
+
+// What the player is touching: direction toward it, and its speed away from the player.
+let contacts = [];
+const touchingWall = { left: false, right: false, back: false, end: false };
+
+function update(dt) {
+  movePlayer(dt);
+  crowd.update(dt);
+  contacts = [];
+  for (const person of crowd.people) touchPerson(person);
+  touchWalls();
+  moveCamera(dt);
+}
+
+function movePlayer(dt) {
+  const cfg = CONFIG.player;
+
+  // The stick's angle is relative to the camera.
+  const push = Math.min(Math.hypot(stick.x, stick.y), 1);
+  if (push > 0) {
+    const wanted = cameraHeading + Math.atan2(stick.x, stick.y);
+    player.heading += angleBetween(player.heading, wanted) * ease(dt, cfg.turnTime);
+  }
+  const forwardX = Math.sin(player.heading);
+  const forwardY = Math.cos(player.heading);
+
+  let wantedSpeed = push * cfg.topSpeed;
+  // Pushing against something: keep only the speed along it, plus its own speed.
+  for (const contact of contacts) {
+    const into = forwardX * contact.x + forwardY * contact.y;
+    if (into <= 0) continue;
+    const along = Math.sqrt(Math.max(0, 1 - into * into));
+    wantedSpeed = Math.min(wantedSpeed, wantedSpeed * along + Math.max(0, contact.speed));
+  }
+  // Stumbling: you can't speed up yet.
+  player.stumble = Math.max(0, player.stumble - dt);
+  if (player.stumble > 0) wantedSpeed = Math.min(wantedSpeed, player.speed);
+
+  const easeTime = wantedSpeed > player.speed ? cfg.speedUpTime : cfg.slowDownTime;
+  player.speed += (wantedSpeed - player.speed) * ease(dt, easeTime);
+  player.x += forwardX * player.speed * dt;
+  player.y += forwardY * player.speed * dt;
+}
+
+function touchPerson(person) {
+  const dx = person.x - player.x;
+  const dy = person.y - player.y;
+  const distance = Math.hypot(dx, dy) || 0.001;
+  const gap = distance - person.radius - player.radius;
+  person.touchingPlayer = touch(gap, person.touchingPlayer, dx / distance, dy / distance,
+    Math.sin(person.heading) * person.speed, Math.cos(person.heading) * person.speed);
+  pushApart(player, person);
+}
+
+function touchWalls() {
+  const corridor = CONFIG.corridor;
+  const side = corridor.width / 2 - player.radius;
+  const back = -corridor.extraEnds + player.radius;
+  const end = corridor.length + corridor.extraEnds - player.radius;
+  touchingWall.left = touch(player.x + side, touchingWall.left, -1, 0, 0, 0);
+  touchingWall.right = touch(side - player.x, touchingWall.right, 1, 0, 0, 0);
+  touchingWall.back = touch(player.y - back, touchingWall.back, 0, -1, 0, 0);
+  touchingWall.end = touch(end - player.y, touchingWall.end, 0, 1, 0, 0);
+  player.x = clamp(player.x, -side, side);
+  player.y = clamp(player.y, back, end);
+}
+
+// Handles one thing the player may be touching, and returns whether they are.
+// (nx, ny) points from the player to it, (vx, vy) is its velocity.
+// A bump only counts when the touch begins, not for every moment it lasts.
+function touch(gap, wasTouching, nx, ny, vx, vy) {
+  if (gap > 0.1) return false;
+  if (gap > 0.01) return wasTouching;
+
+  const itsSpeed = vx * nx + vy * ny;
+  contacts.push({ x: nx, y: ny, speed: itsSpeed });
+  if (!wasTouching) {
+    const yourSpeed = (Math.sin(player.heading) * nx + Math.cos(player.heading) * ny) * player.speed;
+    bump(yourSpeed - itsSpeed);
+  }
+  return true;
+}
+
+function bump(closingSpeed) {
+  if (closingSpeed <= 0) return;
+  const cfg = CONFIG.bump;
+  const hardness = Math.pow(Math.min(closingSpeed / cfg.hardSpeed, 1), cfg.lightHitForgiveness);
+  const lost = player.speed * hardness * cfg.maxSpeedLoss;
+  player.speed -= lost;
+  player.stumble = Math.max(player.stumble, cfg.stumbleTime * (lost / CONFIG.player.topSpeed));
+}
+
+function moveCamera(dt) {
+  // The camera swings fastest when you walk sideways. It doesn't swing when you
+  // walk straight at it, because that would make you spin.
+  const swing = Math.sin(player.heading - cameraHeading) * (player.speed / CONFIG.player.topSpeed);
+  cameraHeading += swing * CONFIG.camera.swingSpeed * (Math.PI / 180) * dt;
+}
+
+let lastTime = performance.now();
+function frame(now) {
+  // Cap long gaps, such as coming back from another tab.
+  const elapsed = clamp((now - lastTime) / 1000, 0, 0.1);
+  lastTime = now;
+  const steps = Math.ceil(elapsed / MAX_STEP);
+  for (let i = 0; i < steps; i++) update(elapsed / steps);
+  render(player, crowd.people, cameraHeading);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

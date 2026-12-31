@@ -1,0 +1,79 @@
+# Competitive Walking Simulator
+
+A browser game. You're in a crowded place, racing to a destination on foot. You
+control your speed and direction to get past people as fast as you can. Part of
+the game is the frustration of people walking into your path, or suddenly
+changing how they move.
+
+The user is the designer. Claude is the programmer: implement the designer's
+decisions quickly.
+
+## How we work
+
+- Design decisions are the designer's: rules, controls, feel, crowd behavior,
+  levels, look, sound, names and text. Don't suggest ideas or features unless
+  asked.
+- When the designer gives an idea, treat it as a starting point to refine
+  together: point out its flaws and propose tweaks that fix them. The final call
+  is still the designer's.
+- Build only what was asked for. No extras.
+- If a request leaves out something that affects how the game plays, ask one
+  short question. If it's a small detail, choose the simplest option, build it,
+  and say what you chose.
+- Do report bugs, performance problems, technical limits, and requests that
+  conflict with an earlier decision. Give the facts and let the designer decide.
+- Technical decisions are Claude's. Keep the code simple and easy to change.
+- Work in small steps that can be played right away. Finish with what changed
+  and what to try, in a few lines.
+- The designer judges whether it feels good. Don't say that it's fun or balanced.
+
+## Tech
+
+- Plain HTML, CSS and JavaScript. No build step, no dependencies. Must run on
+  GitHub Pages.
+- The designer is on Windows, without node or python.
+- Every number that affects gameplay goes in `config.js`, named clearly, so the
+  designer can tune it.
+- Movement is independent of frame rate.
+- The designer makes the commits. Don't commit or push unless asked.
+
+## Design decisions
+
+Add to this section only when the designer makes a decision, in their words.
+
+- **View:** third person with plain blocks, and a key that switches to top-down.
+- **Controls:** a joystick on the screen that controls speed and direction,
+  because speeding up and slowing down is a key part of finding gaps or slowing
+  behind a crowd.
+  - Touch anywhere and a large stick appears. Its angle is your direction
+    (relative to the camera), and how far you push is your speed.
+  - Walking speed eases toward the stick's position. Letting go eases you to a
+    stop.
+  - The camera slowly follows behind.
+  - On a computer, the same stick is dragged with the mouse. No other control
+    scheme for the prototype.
+- **Platform:** playable on mobile.
+- **Contact:** bump and stumble, scaled by how hard you hit. The whole point is
+  that you are trying to avoid people and be aware of unpredictable movement.
+  - Full speed into someone's back costs a lot of speed, and it takes a moment
+    to build back. A light shoulder brush costs almost nothing and you slide
+    past.
+  - Walls work the same way.
+- **Crowd, normal walking:** mainly two directions like a corridor, but with
+  people that move sideways within that or cross occasionally.
+  - People loosely keep to a side, but not strictly.
+  - Each person has their own walking speed, and most are slower than your top
+    speed, which creates slow clumps you get stuck behind.
+  - They steer around each other, but only partly around you.
+- **Sudden changes (later, after the movement is built):** certain types of
+  people, where the tell is what they look like. Someone on their phone walks at
+  an angle, a baby moves more randomly, families walk side by side to block it.
+- **Race:** the clock for the prototype. It starts when you first move, stops
+  when you reach the destination, and shows your best time.
+- **Place:** one plain straight corridor with walls on both sides and the
+  destination at the far end. About 100 m long and 8 m wide to start.
+- **Look:** you're one color, the crowd is another, and the destination is a
+  marked strip on the floor. Each block has a front you can recognize. Your head
+  is a different color, because in third person you can't see your face.
+- **Sound:** none yet.
+- **Text:** your time and best time, with a tap to restart after you finish.

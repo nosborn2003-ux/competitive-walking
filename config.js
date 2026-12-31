@@ -1,0 +1,75 @@
+// Every number that affects how the game plays.
+// Distances are in meters, times in seconds, angles in degrees.
+// Change a number, save, and refresh the page.
+
+const CONFIG = {
+  player: {
+    topSpeed: 2.6,        // meters per second with the stick pushed all the way
+    speedUpTime: 0.35,    // higher = slower to pick up speed
+    slowDownTime: 0.25,   // higher = slower to lose speed
+    turnTime: 0.12,       // higher = slower to turn to a new direction
+    width: 0.5,           // shoulder to shoulder
+    depth: 0.3,           // front to back
+    height: 1.75,
+    radius: 0.25,         // how close your center can get to a wall or person
+  },
+
+  stick: {
+    radius: 80,           // screen pixels from the center to full speed
+    deadZone: 0.08,       // part of the stick (0 to 1) that does nothing
+  },
+
+  camera: {
+    distance: 4,          // how far behind you
+    height: 2.8,
+    lookAhead: 3,         // how far in front of you the camera aims
+    swingSpeed: 50,       // fastest it swings around behind you, degrees per second
+    fieldOfView: 60,      // up-down viewing angle
+    minSideView: 45,      // smallest left-right viewing angle, for upright phones
+    topDownHeight: 16,
+  },
+
+  bump: {
+    hardSpeed: 1.5,       // closing speed (meters per second) that counts as the hardest hit
+    maxSpeedLoss: 0.9,    // part of your speed (0 to 1) lost in the hardest hit
+    lightHitForgiveness: 2, // higher = light brushes cost less; 1 = no forgiveness
+    stumbleTime: 1,       // longest time before you can speed up again; less for smaller losses
+  },
+
+  crowd: {
+    people: 130,
+    clearStart: 4,        // nobody begins closer to you than this
+  },
+
+  // How a normal person in the crowd walks.
+  walker: {
+    minSpeed: 0.8,        // each person gets their own speed between these two
+    maxSpeed: 1.7,
+    speedChangeTime: 0.4, // higher = slower to speed up and slow down
+    turnTime: 0.25,       // higher = slower to turn
+    keepToSide: 0.75,     // 1 = always on their own side, 0 = anywhere
+    moveSidewaysEvery: 6, // average time between picking a new spot across the corridor
+    sidewaysAngle: 20,    // how sharply they move sideways to it
+    crossChance: 0.12,    // chance (0 to 1) that they cross to the other side instead
+    crossAngle: 65,       // how sharply they cross; 90 = straight across
+    lookAheadTime: 2,     // how early they see a collision coming
+    dodgeAngle: 60,       // sharpest turn they make to avoid someone
+    personalSpace: 0.15,  // gap they try to leave between bodies
+    avoidYou: 0.4,        // 0 = ignore you, 1 = avoid you as much as each other
+    width: 0.5,
+    depth: 0.3,
+    height: 1.7,
+    radius: 0.25,
+  },
+
+  corridor: {
+    length: 100,          // from the start to the destination
+    extraEnds: 10,        // extra corridor behind the start and past the destination
+    width: 8,
+    wallHeight: 3,
+  },
+
+  keys: {
+    topDown: "t",
+  },
+};
