@@ -5,17 +5,8 @@
 // WebGL's forward is -z, so a game position (x, y) is drawn at (x, height, -y).
 
 const render = (function () {
-  const COLORS = {
-    background: [0.73, 0.77, 0.8],
-    corridor: [0.8, 0.8, 0.76],
-    kiosk: [0.72, 0.56, 0.4],
-    door: [0.15, 0.75, 0.3],
-    player: [0.9, 0.35, 0.2],
-    playerHead: [0.15, 0.13, 0.3],
-    crowd: [0.35, 0.5, 0.68],
-    face: [1, 0.85, 0.7],
-  };
-  const FLOOR_TILE = 1;
+  const color = readColors();
+  const FLOOR_TILE = 1; // meters
 
   const canvas = document.getElementById("view");
   const gl = canvas.getContext("webgl", { antialias: true });
@@ -47,47 +38,107 @@ const render = (function () {
        gl_Position = uCamera * vec4(vWorld, 1.0);
      }`,
     `precision highp float;
-     uniform vec3 uColor, uEye;
+     uniform vec3 uColor, uEye, uTileLight, uTileDark;
      uniform float uTile;
      varying vec3 vNormal, vWorld;
      void main() {
        float light = 0.72 + 0.28 * dot(normalize(vNormal), normalize(vec3(0.4, 0.8, 0.45)));
+       vec3 color = uColor;
        if (uTile > 0.0 && vNormal.y > 0.5) {
          vec2 tile = floor(vWorld.xz / uTile);
-         float dark = mod(tile.x + tile.y, 2.0);
+         vec3 middle = (uTileLight + uTileDark) * 0.5;
+         color = mod(tile.x + tile.y, 2.0) > 0.5 ? uTileDark : uTileLight;
          // Fade the tiles with distance so they don't flicker far away.
-         light -= 0.12 * (dark - 0.5) * exp(-distance(vWorld, uEye) / 20.0);
+         color = mix(middle, color, exp(-distance(vWorld, uEye) / 20.0));
        }
-       gl_FragColor = vec4(uColor * light, 1.0);
+       gl_FragColor = vec4(color * light, 1.0);
      }`
   );
   gl.useProgram(program);
 
   const uniform = {};
   for (const name of ["uCamera", "uCenter", "uSize", "uOffset", "uHeading",
-                      "uNormalSign", "uSwing", "uHip", "uColor", "uEye", "uTile"]) {
+                      "uNormalSign", "uSwing", "uHip", "uColor", "uEye", "uTile",
+                      "uTileLight", "uTileDark"]) {
     uniform[name] = gl.getUniformLocation(program, name);
   }
 
   buildCube();
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
+  gl.uniform1f(uniform.uNormalSign, 1); // only the corridor changes this, while it is drawn
+  gl.uniform3fv(uniform.uTileLight, color.floorLight);
+  gl.uniform3fv(uniform.uTileDark, color.floorDark);
 
   let topDown = false;
   window.addEventListener("keydown", (e) => {
     if (e.key.toLowerCase() === CONFIG.keys.topDown && !e.repeat) topDown = !topDown;
   });
 
-  function draw(player, people, cameraHeading) {
-    resize();
-    gl.clearColor(...COLORS.background, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  function drawGame(player, people, cameraHeading) {
+    clear(color.background);
     setCamera(player, cameraHeading);
     drawCorridor();
     for (const kiosk of kiosks) drawKiosk(kiosk);
     drawDoor();
-    drawPerson(player, COLORS.player, COLORS.playerHead);
-    for (const person of people) drawPerson(person, COLORS.crowd, COLORS.crowd);
+    drawPerson(player, color.playerBody, color.playerHead, color.playerLegs, color.playerFace);
+    for (const person of people) {
+      const look = pick(looks, person.skinLook);
+      const body = pick(look.bodies, person.bodyLook);
+      const legs = body.map((c) => c * COLORS.legBrightness);
+      drawPerson(person, body, pick(look.hair, person.hairLook), legs, look.skin);
+    }
+  }
+
+  // The start and finish screen: your character walking on the spot, seen from the
+  // front and a little to the side.
+  const model = { ...player, x: 0, y: 0, heading: Math.PI - 0.5, speed: 1.2, stride: 0 };
+  function drawCharacter(dt) {
+    moveLegs(model, dt);
+    clear(color.screenBackground);
+    const middle = model.height * 0.4; // below the real middle, to leave room for the button
+    lookFrom([0, middle + 0.6, 4], [0, middle, 0], [0, 1, 0], Math.tan(Math.PI / 6));
+    drawPerson(model, color.playerBody, color.playerHead, color.playerLegs, color.playerFace);
+  }
+
+  // For each skin color, the hair and clothes that differ enough from it.
+  const looks = color.npcSkins.map((skin) => ({
+    skin,
+    hair: standOut(color.npcHair, skin),
+    bodies: standOut(color.npcBodies, skin),
+  }));
+
+  function standOut(list, skin) {
+    const far = list.filter((item) => difference(item, skin) >= COLORS.faceContrast);
+    if (far.length > 0) return far;
+    return [list.reduce((a, b) => (difference(b, skin) > difference(a, skin) ? b : a))];
+  }
+
+  // How different two colors look to the eye (distance in the CIELAB color space).
+  function difference(a, b) {
+    const labA = toLab(a);
+    const labB = toLab(b);
+    return Math.hypot(labA[0] - labB[0], labA[1] - labB[1], labA[2] - labB[2]);
+  }
+
+  function toLab(rgb) {
+    const [r, g, b] = rgb.map((v) => (v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92));
+    const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505);
+    const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+    const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+
+  // look is a number from 0 to 1 that decides which color of a list someone gets.
+  function pick(list, look) {
+    return list[Math.floor(look * list.length)];
+  }
+
+  function clear(background) {
+    resize();
+    gl.clearColor(...background, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   }
 
   function setCamera(player, heading) {
@@ -110,6 +161,11 @@ const render = (function () {
       Math.tan((cam.fieldOfView * Math.PI) / 360),
       Math.tan((cam.minSideView * Math.PI) / 360) / aspect
     );
+    lookFrom(eye, target, up, halfView);
+  }
+
+  function lookFrom(eye, target, up, halfView) {
+    const aspect = canvas.width / canvas.height;
     gl.uniformMatrix4fv(uniform.uCamera, false,
       multiply(perspective(halfView, aspect, 0.1, 500), lookAt(eye, target, up)));
     gl.uniform3fv(uniform.uEye, eye);
@@ -124,7 +180,7 @@ const render = (function () {
     gl.uniform1f(uniform.uNormalSign, -1);
     gl.uniform1f(uniform.uTile, FLOOR_TILE);
     drawBox({ x: 0, y: (c.length - c.behindStart) / 2, heading: 0 }, [c.width, c.wallHeight, fullLength],
-      [0, c.wallHeight / 2, 0], COLORS.corridor, 30);
+      [0, c.wallHeight / 2, 0], color.walls, 30);
     gl.uniform1f(uniform.uTile, 0);
     gl.uniform1f(uniform.uNormalSign, 1);
     gl.cullFace(gl.BACK);
@@ -132,25 +188,26 @@ const render = (function () {
 
   function drawDoor() {
     const { x, width, height } = CONFIG.door;
-    const thickness = 0.1;
-    drawBox({ x, y: CONFIG.corridor.length - thickness / 2, heading: 0 },
-      [width, height, thickness], [0, height / 2, 0], COLORS.door, 36);
+    const at = { x, y: CONFIG.corridor.length, heading: 0 };
+    const frame = 0.3;
+    // The frame is a bigger box behind the door, so only its edge shows.
+    drawBox(at, [width + frame * 2, height + frame, 0.1], [0, (height + frame) / 2, 0], color.doorBorder, 36);
+    drawBox(at, [width, height, 0.3], [0, height / 2, 0], color.door, 36);
   }
 
   function drawKiosk(kiosk) {
     const length = kiosk.endY - kiosk.startY;
     const { height } = CONFIG.kiosks;
     drawBox({ x: 0, y: kiosk.startY + length / 2, heading: 0 },
-      [kiosk.halfWidth * 2, height, length], [0, height / 2, 0], COLORS.kiosk, 36);
+      [kiosk.halfWidth * 2, height, length], [0, height / 2, 0], color.kiosk, 36);
   }
 
-  // Two legs, a body and a head, with a lighter face that marks the front.
-  function drawPerson(person, bodyColor, headColor) {
+  // Two legs, a body and a head, with a face that marks the front.
+  function drawPerson(person, bodyColor, headColor, legColor, faceColor) {
     const { width, depth, height } = person;
     const hip = height * CONFIG.legs.length;
     const headHeight = height * 0.16;
     const headDepth = depth * 0.8;
-    const headMiddle = height - headHeight / 2;
     const bodyHeight = height - headHeight - hip;
 
     // How far the legs must swing to cover one step.
@@ -160,7 +217,6 @@ const render = (function () {
     // Swung legs reach less far down, so lower the whole person to keep the feet on the floor.
     const lift = -hip * (1 - Math.cos(swing));
 
-    const legColor = bodyColor.map((c) => c * 0.65);
     gl.uniform1f(uniform.uHip, hip);
     for (const side of [-1, 1]) {
       gl.uniform1f(uniform.uSwing, swing * side);
@@ -169,18 +225,28 @@ const render = (function () {
     gl.uniform1f(uniform.uSwing, 0);
 
     drawBox(person, [width, bodyHeight, depth], [0, hip + bodyHeight / 2, 0], bodyColor, 36, lift);
-    drawBox(person, [width * 0.55, headHeight, headDepth], [0, headMiddle, 0], headColor, 36, lift);
-    drawBox(person, [width * 0.45, headHeight * 0.7, 0.04],
-      [0, headMiddle, -headDepth / 2 - 0.02], COLORS.face, 36, lift);
+    // The head: hair at the back and on top, and a face that fills the rest of the
+    // front, level with the hair.
+    const headWidth = width * 0.55;
+    const chin = height - headHeight;
+    const faceHeight = headHeight * 0.7;
+    const faceDepth = headDepth * 0.3;
+    const front = -(headDepth - faceDepth) / 2;
+    drawBox(person, [headWidth, headHeight, headDepth - faceDepth],
+      [0, chin + headHeight / 2, faceDepth / 2], headColor, 36, lift);
+    drawBox(person, [headWidth, headHeight - faceHeight, faceDepth],
+      [0, chin + (headHeight + faceHeight) / 2, front], headColor, 36, lift);
+    drawBox(person, [headWidth, faceHeight, faceDepth],
+      [0, chin + faceHeight / 2, front], faceColor, 36, lift);
   }
 
   // offset is [right, up, back] from the point on the floor.
-  function drawBox(at, size, offset, color, vertexCount, lift = 0) {
+  function drawBox(at, size, offset, boxColor, vertexCount, lift = 0) {
     gl.uniform3f(uniform.uCenter, at.x, lift, -at.y);
     gl.uniform1f(uniform.uHeading, at.heading);
     gl.uniform3fv(uniform.uSize, size);
     gl.uniform3fv(uniform.uOffset, offset);
-    gl.uniform3fv(uniform.uColor, color);
+    gl.uniform3fv(uniform.uColor, boxColor);
     gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
   }
 
@@ -193,6 +259,25 @@ const render = (function () {
       canvas.height = height;
     }
     gl.viewport(0, 0, width, height);
+  }
+
+  // Turn the "#RRGGBB" colors into the 0-to-1 numbers WebGL uses.
+  function readColors() {
+    const result = {};
+    const read = (name, text) => {
+      const match = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(text);
+      if (!match) {
+        alert(`colors.js: ${name} should look like #1a2b3c, but it is ${text}.`);
+        return [1, 0, 1];
+      }
+      const number = parseInt(match[1], 16);
+      return [number >> 16, (number >> 8) & 255, number & 255].map((part) => part / 255);
+    };
+    for (const [name, value] of Object.entries(COLORS)) {
+      if (Array.isArray(value)) result[name] = value.map((text) => read(name, text));
+      else if (typeof value === "string") result[name] = read(name, value);
+    }
+    return result;
   }
 
   // --- WebGL setup and matrix math ---
@@ -286,5 +371,5 @@ const render = (function () {
     return v.map((n) => n / length);
   }
 
-  return draw;
+  return { game: drawGame, character: drawCharacter };
 })();

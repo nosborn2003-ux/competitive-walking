@@ -56,5 +56,6 @@ const stick = { x: 0, y: 0 };
     });
   }
   window.addEventListener("blur", release);
+  stick.release = release;
   window.addEventListener("contextmenu", (e) => e.preventDefault());
 })();

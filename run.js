@@ -1,23 +1,30 @@
-// One run: the clock, the best time, and what is shown on screen.
+// One run: the clock, the best time, and the start and finish screen.
 
 const run = (function () {
   const clock = document.getElementById("clock");
-  const finish = document.getElementById("finish");
-  const RESTART_DELAY = 0.5; // seconds, so a stray tap at the door doesn't restart
+  const screen = document.getElementById("screen");
+  const title = document.getElementById("title");
+  const bestLine = document.getElementById("best");
+  const play = document.getElementById("play");
 
   // Times are only comparable when the settings are the same, so each version of
   // the game keeps its own best time.
   const bestKey = "best-time-" + hash(JSON.stringify(CONFIG));
 
-  let state = "ready"; // "ready", "running" or "finished"
+  let state = "screen"; // "screen", "ready" (waiting for the first move) or "running"
   let time = 0;
-  let finishedAt = 0;
   let best = loadBest();
+  if (best !== null) bestLine.textContent = `Best ${format(best)}`;
+  clock.hidden = true;
 
-  function reset() {
+  // Touching the screen must not start the joystick.
+  screen.addEventListener("pointerdown", (e) => e.stopPropagation());
+
+  function start() {
     state = "ready";
     time = 0;
-    finish.hidden = true;
+    screen.hidden = true;
+    clock.hidden = false;
   }
 
   // The clock starts when you first move.
@@ -27,17 +34,21 @@ const run = (function () {
   }
 
   function end() {
-    state = "finished";
-    finishedAt = performance.now();
+    state = "screen";
     if (best === null || time < best) {
       best = time;
       saveBest(best);
     }
-    finish.textContent = `Time ${format(time)}\nBest ${format(best)}\n\nTap to restart`;
-    finish.hidden = false;
+    // Your time takes the place of the title.
+    title.textContent = format(time);
+    screen.classList.add("finished");
+    bestLine.textContent = `Best ${format(best)}`;
+    play.textContent = "Play again";
+    screen.hidden = false;
+    clock.hidden = true;
   }
 
-  function show() {
+  function showClock() {
     clock.textContent = format(time) + (best === null ? "" : `\nBest ${format(best)}`);
   }
 
@@ -69,9 +80,5 @@ const run = (function () {
     return h;
   }
 
-  return {
-    reset, tick, end, show,
-    isFinished: () => state === "finished",
-    canRestart: () => state === "finished" && performance.now() - finishedAt > RESTART_DELAY * 1000,
-  };
+  return { start, tick, end, showClock, isPlaying: () => state !== "screen" };
 })();

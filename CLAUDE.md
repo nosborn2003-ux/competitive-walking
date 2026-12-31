@@ -34,6 +34,7 @@ decisions quickly.
 - The designer is on Windows, without node or python.
 - Every number that affects gameplay goes in `config.js`, named clearly, so the
   designer can tune it.
+- Every color the player sees goes in `colors.js`, so the designer can try them.
 - Movement is independent of frame rate.
 - The designer makes the commits. Don't commit or push unless asked.
 
@@ -73,11 +74,18 @@ Add to this section only when the designer makes a decision, in their words.
   restart; the kiosks stay the same.
 - **Place:** one plain straight corridor with walls on both sides. The exit is a
   large green door in the far wall that you have to walk through, not the entire
-  wall.
-- **Look:** you're one color, the crowd is another. Each block has a front you can recognize. Your head
+  wall. It has a slightly darker border. The crowd doesn't block the space in
+  front of it.
+- **Look:** retro colors. You are cobalt with deep cherry legs. The crowd is mustard,
+  rust, avocado, dusty pink and chocolate, but no teal people: teal on teal is
+  bad. Cream floor, pale teal walls, dark teal kiosks, grass green door. The
+  background is warm to fit the retro look, but must not take focus while
+  playing. Each block has a front you can recognize. Your head
   is a different color, because in third person you can't see your face.
+- **Skin tones:** the crowd has five, from light to deep. Hair and clothes are
+  paired so every face stands out. Your own face is a separate setting.
 - **Sound:** none yet.
-- **Text:** your time and best time, with a tap to restart after you finish.
+- **Text:** your time and best time, on the start and finish screen.
 - **Movement:** feels good. Maneuvering is the main thing and slowing down is
   secondary (maybe come back to add it).
 - **Test menu:** presets and toggles for different settings and prototype
@@ -110,3 +118,6 @@ Add to this section only when the designer makes a decision, in their words.
   gaps and doing a lot more lateral maneuvering, which is a huge part of the feel
   wanted.
 - **Solo first:** build the solo structure before any multiplayer race.
+- **Start and finish screen:** "Competitive Walking Simulator", your character
+  walking, your best time and a play button. When you finish, your
+  time is the main thing, very large in place of the title, with "Play again". No "back to menu" for now.

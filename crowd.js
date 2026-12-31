@@ -37,6 +37,9 @@ const crowd = (function () {
       kiosk: null,   // the kiosk they are walking around, if any
       kioskSide: 0,  // 1 = passing it on the right side of the corridor, -1 = on the left
       stride: Math.random() * 2 * Math.PI, // only for looks, so it does not use the crowd's seed
+      bodyLook: Math.random(), // which of the colors in colors.js they get
+      hairLook: Math.random(),
+      skinLook: Math.random(),
     };
   }
 
@@ -53,7 +56,7 @@ const crowd = (function () {
       const nearYou = Math.hypot(person.x - player.x, person.y - player.y) < CONFIG.crowd.clearStart;
       const nearOther = people.some((other) =>
         Math.hypot(person.x - other.x, person.y - other.y) < person.radius + other.radius);
-      const inKiosk = kiosks.some((kiosk) => kioskContact(kiosk, person).gap < 0);
+      const inKiosk = crowdObstacles.some((kiosk) => kioskContact(kiosk, person).gap < 0);
       if (!nearYou && !nearOther && !inKiosk) break;
     }
     person.targetX = person.x;
@@ -219,7 +222,7 @@ const crowd = (function () {
     }
     separate();
     for (const person of people) {
-      for (const kiosk of kiosks) pushOutOfKiosk(kioskContact(kiosk, person), person);
+      for (const kiosk of crowdObstacles) pushOutOfKiosk(kioskContact(kiosk, person), person);
       const limit = sideLimit(person);
       person.x = clamp(person.x, -limit, limit);
       // Walk out through one end and come back in through the other.
@@ -279,7 +282,7 @@ const crowd = (function () {
 
   // Finds the kiosk someone has to walk around now, and returns how far ahead it is.
   function findKioskAhead(person) {
-    for (const kiosk of kiosks) {
+    for (const kiosk of crowdObstacles) {
       const near = person.direction > 0 ? kiosk.startY - person.y : person.y - kiosk.endY;
       const far = person.direction > 0 ? kiosk.endY - person.y : person.y - kiosk.startY;
       if (near > CONFIG.kiosks.crowdSeesAt || far < -person.radius) continue;
@@ -287,9 +290,12 @@ const crowd = (function () {
         // Choose a side once and stick to it: the side they were heading for, or
         // their own right if that spot is behind the kiosk.
         person.kiosk = kiosk;
-        const blocked = Math.abs(person.targetX) < kiosk.halfWidth + person.radius;
-        person.kioskSide = near <= 0 ? Math.sign(person.x) || 1
-          : blocked ? person.direction : Math.sign(person.targetX);
+        const blocked = Math.abs(person.targetX - kiosk.x) < kiosk.halfWidth + person.radius;
+        person.kioskSide = near <= 0 ? Math.sign(person.x - kiosk.x) || 1
+          : blocked ? person.direction : Math.sign(person.targetX - kiosk.x);
+        // If nobody fits between it and the wall on that side, take the other one.
+        const edge = kiosk.x + person.kioskSide * (kiosk.halfWidth + person.radius);
+        if (Math.abs(edge) > sideLimit(person)) person.kioskSide *= -1;
       }
       return near;
     }
@@ -299,9 +305,12 @@ const crowd = (function () {
 
   // Squeeze the spot they wanted into the space between the kiosk and the wall.
   function besideKioskX(person) {
-    const outer = sideLimit(person);
-    const inner = Math.min(outer, person.kiosk.halfWidth + person.radius + person.kind.personalSpace);
-    return person.kioskSide * (inner + (outer - inner) * Math.min(1, Math.abs(person.targetX) / outer));
+    const { kiosk, kioskSide } = person;
+    const limit = sideLimit(person);
+    const outer = kioskSide * limit;
+    const inner = clamp(
+      kiosk.x + kioskSide * (kiosk.halfWidth + person.radius + person.kind.personalSpace), -limit, limit);
+    return inner + (outer - inner) * Math.min(1, Math.abs(person.targetX) / limit);
   }
 
   // Turn away from a coming collision, and slow down behind someone close ahead.
@@ -364,7 +373,7 @@ const crowd = (function () {
     addBunches();
     while (people.length < CONFIG.crowd.people) addPerson(CONFIG.walker);
     for (const person of people) {
-      for (const kiosk of kiosks) pushOutOfKiosk(kioskContact(kiosk, person), person);
+      for (const kiosk of crowdObstacles) pushOutOfKiosk(kioskContact(kiosk, person), person);
     }
   }
 

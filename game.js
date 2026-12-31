@@ -13,7 +13,7 @@ let cameraLead = 0;      // how far the camera has turned without steering you
 let contacts = [];
 const touchingWall = { left: false, right: false, back: false, end: false };
 
-// Back to the start with a new crowd.
+// Start from the beginning. The seed decides the crowd.
 function startRun(seed) {
   crowdSeed = seed;
   Object.assign(player, { x: 0, y: 0, heading: 0, speed: 0, stumble: 0 });
@@ -23,15 +23,13 @@ function startRun(seed) {
   for (const wall in touchingWall) touchingWall[wall] = false;
   for (const kiosk of kiosks) kiosk.touchingPlayer = false;
   crowd.start(seed);
-  run.reset();
+  run.start();
 }
 
-window.addEventListener("pointerdown", () => {
-  if (run.canRestart()) startRun(newCrowdSeed());
-});
+document.getElementById("play").addEventListener("click", () => startRun(newCrowdSeed()));
 
 function update(dt) {
-  if (run.isFinished()) return;
+  if (!run.isPlaying()) return;
   run.tick(dt, isStickHeld());
   movePlayer(dt);
   crowd.update(dt);
@@ -40,7 +38,10 @@ function update(dt) {
   touchKiosks();
   touchWalls();
   moveCamera(dt);
-  if (player.y >= CONFIG.corridor.length) run.end();
+  if (player.y >= CONFIG.corridor.length) {
+    run.end();
+    stick.release();
+  }
 }
 
 function movePlayer(dt) {
@@ -208,9 +209,14 @@ function frame(now) {
   lastTime = now;
   const steps = Math.ceil(elapsed / MAX_STEP);
   for (let i = 0; i < steps; i++) update(elapsed / steps);
-  render(player, crowd.people, cameraHeading);
-  run.show();
+  if (run.isPlaying()) {
+    render.game(player, crowd.people, cameraHeading);
+    run.showClock();
+  } else {
+    render.character(elapsed);
+  }
   requestAnimationFrame(frame);
 }
-startRun(crowdSeed);
+// Restarting from the test menu goes straight into the run.
+if (new URLSearchParams(location.search).has("crowd")) startRun(crowdSeed);
 requestAnimationFrame(frame);

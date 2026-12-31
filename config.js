@@ -125,9 +125,10 @@ const CONFIG = {
 
   // The green door in the far wall. Walking through it finishes the run.
   door: {
-    width: 3,
-    height: 2.6,
+    width: 2.8,
+    height: 2.3,
     x: 0,                 // 0 = middle of the wall, negative = left, positive = right
+    clearSpace: 4,        // the crowd stays out of this much floor in front of the door
   },
 
   keys: {
