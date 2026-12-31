@@ -16,7 +16,7 @@ const touchingWall = { left: false, right: false, back: false, end: false };
 // Start from the beginning. The seed decides the crowd.
 function startRun(seed) {
   crowdSeed = seed;
-  Object.assign(player, { x: 0, y: 0, heading: 0, speed: 0, stumble: 0 });
+  Object.assign(player, { x: 0, y: 0, heading: 0, speed: 0, stumble: 0, hit: null });
   cameraHeading = cameraSpin = cameraLead = 0;
   catchingUp = false;
   contacts = [];
@@ -24,9 +24,16 @@ function startRun(seed) {
   for (const kiosk of kiosks) kiosk.touchingPlayer = false;
   crowd.start(seed);
   run.start();
+  sound.music("game");
 }
 
-document.getElementById("play").addEventListener("click", () => startRun(newCrowdSeed()));
+for (const id of ["play", "restart"]) {
+  document.getElementById(id).addEventListener("click", () => {
+    sound.button();
+    stick.release(); // so a finger still on the stick doesn't start the clock
+    startRun(newCrowdSeed());
+  });
+}
 
 function update(dt) {
   if (!run.isPlaying()) return;
@@ -40,6 +47,8 @@ function update(dt) {
   moveCamera(dt);
   if (player.y >= CONFIG.corridor.length) {
     run.end();
+    sound.finish();
+    sound.music("title", 1.2); // after the finish sound
     stick.release();
   }
 }
@@ -86,7 +95,11 @@ function movePlayer(dt) {
   player.speed = Math.min(eased, Math.max(player.speed, m.walkSpeed) + build);
   player.x += forwardX * player.speed * dt;
   player.y += forwardY * player.speed * dt;
+  // A foot lands each time the legs are furthest apart, which is where this changes sign.
+  const before = Math.cos(player.stride);
   moveLegs(player, dt);
+  if (before * Math.cos(player.stride) < 0) sound.footstep(player.speed / topSpeed, before < 0);
+  updateHit(player, dt);
 }
 
 // In radians per second. The faster you go, the slower you turn.
@@ -102,7 +115,7 @@ function touchPerson(person) {
   const distance = Math.hypot(dx, dy) || 0.001;
   const gap = distance - person.radius - player.radius;
   person.touchingPlayer = touch(gap, person.touchingPlayer, dx / distance, dy / distance,
-    Math.sin(person.heading) * person.speed, Math.cos(person.heading) * person.speed);
+    Math.sin(person.heading) * person.speed, Math.cos(person.heading) * person.speed, person);
   pushApart(player, person);
 }
 
@@ -131,8 +144,9 @@ function touchWalls() {
 
 // Handles one thing the player may be touching, and returns whether they are.
 // (nx, ny) points from the player to it, (vx, vy) is its velocity.
+// person is only given when it is someone in the crowd.
 // A bump only counts when the touch begins, not for every moment it lasts.
-function touch(gap, wasTouching, nx, ny, vx, vy) {
+function touch(gap, wasTouching, nx, ny, vx, vy, person) {
   if (gap > 0.1) return false;
   if (gap > 0.01) return wasTouching;
 
@@ -140,18 +154,26 @@ function touch(gap, wasTouching, nx, ny, vx, vy) {
   contacts.push({ x: nx, y: ny, speed: itsSpeed });
   if (!wasTouching) {
     const yourSpeed = (Math.sin(player.heading) * nx + Math.cos(player.heading) * ny) * player.speed;
-    bump(yourSpeed - itsSpeed);
+    bump(yourSpeed - itsSpeed, nx, ny, person);
   }
   return true;
 }
 
-function bump(closingSpeed) {
+function bump(closingSpeed, nx, ny, person) {
   if (closingSpeed <= 0) return;
   const cfg = CONFIG.bump;
   const hardness = Math.pow(Math.min(closingSpeed / cfg.hardSpeed, 1), cfg.lightHitForgiveness);
   const lost = player.speed * hardness * cfg.maxSpeedLoss;
   player.speed -= lost;
-  player.stumble = Math.max(player.stumble, cfg.stumbleTime * (lost / topSpeed));
+  const strength = lost / topSpeed;
+  player.stumble = Math.max(player.stumble, cfg.stumbleTime * strength);
+  // You are knocked away from it, and it is knocked away from you.
+  knock(player, strength, -nx, -ny);
+  sound.bump(strength);
+  if (person) {
+    knock(person, strength * cfg.otherReaction, nx, ny);
+    sound.complain(person, strength, player, cameraHeading);
+  }
 }
 
 function moveCamera(dt) {
@@ -212,8 +234,9 @@ function frame(now) {
   if (run.isPlaying()) {
     render.game(player, crowd.people, cameraHeading);
     run.showClock();
+    sound.crowdAround(crowd.people, player, cameraHeading, elapsed);
   } else {
-    render.character(elapsed);
+    render.character(elapsed, run.openSpace());
   }
   requestAnimationFrame(frame);
 }

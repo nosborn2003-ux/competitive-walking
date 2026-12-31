@@ -6,30 +6,37 @@ const run = (function () {
   const title = document.getElementById("title");
   const bestLine = document.getElementById("best");
   const play = document.getElementById("play");
+  const restart = document.getElementById("restart");
+  const hint = document.getElementById("hint");
 
   // Times are only comparable when the settings are the same, so each version of
-  // the game keeps its own best time.
-  const bestKey = "best-time-" + hash(JSON.stringify(CONFIG));
+  // the game keeps its own best time. Sound settings don't matter.
+  const bestKey = "best-time-" + hash(JSON.stringify({ ...CONFIG, sound: undefined }));
 
   let state = "screen"; // "screen", "ready" (waiting for the first move) or "running"
   let time = 0;
   let best = loadBest();
   if (best !== null) bestLine.textContent = `Best ${format(best)}`;
-  clock.hidden = true;
+  clock.hidden = restart.hidden = hint.hidden = true;
 
-  // Touching the screen must not start the joystick.
-  screen.addEventListener("pointerdown", (e) => e.stopPropagation());
+  // Touching the screen or the restart button must not start the joystick.
+  for (const part of [screen, restart]) {
+    part.addEventListener("pointerdown", (e) => e.stopPropagation());
+  }
 
   function start() {
     state = "ready";
     time = 0;
     screen.hidden = true;
-    clock.hidden = false;
+    clock.hidden = restart.hidden = hint.hidden = false;
   }
 
   // The clock starts when you first move.
   function tick(dt, moving) {
-    if (state === "ready" && moving) state = "running";
+    if (state === "ready" && moving) {
+      state = "running";
+      hint.hidden = true;
+    }
     if (state === "running") time += dt;
   }
 
@@ -45,11 +52,20 @@ const run = (function () {
     bestLine.textContent = `Best ${format(best)}`;
     play.textContent = "Play again";
     screen.hidden = false;
-    clock.hidden = true;
+    clock.hidden = restart.hidden = true;
+  }
+
+  // The part of the start and finish screen without text, in pixels from the top.
+  function openSpace() {
+    return {
+      top: title.getBoundingClientRect().bottom,
+      bottom: (best === null ? play : bestLine).getBoundingClientRect().top,
+    };
   }
 
   function showClock() {
-    clock.textContent = format(time) + (best === null ? "" : `\nBest ${format(best)}`);
+    const digits = format(time).replace(/\d/g, `<span class="digit">$&</span>`);
+    clock.innerHTML = digits + (best === null ? "" : `<br>Best ${format(best)}`);
   }
 
   function format(seconds) {
@@ -80,5 +96,5 @@ const run = (function () {
     return h;
   }
 
-  return { start, tick, end, showClock, isPlaying: () => state !== "screen" };
+  return { start, tick, end, openSpace, showClock, isPlaying: () => state !== "screen" };
 })();

@@ -33,6 +33,7 @@ const crowd = (function () {
       direction: nextRandom() < 0.5 ? 1 : -1, // 1 = same way as you, -1 = against you
       walkSpeed: random(kind.minSpeed, kind.maxSpeed),
       touchingPlayer: false,
+      hit: null,     // like the player's
       bunch: null,
       kiosk: null,   // the kiosk they are walking around, if any
       kioskSide: 0,  // 1 = passing it on the right side of the corridor, -1 = on the left
@@ -40,6 +41,8 @@ const crowd = (function () {
       bodyLook: Math.random(), // which of the colors in colors.js they get
       hairLook: Math.random(),
       skinLook: Math.random(),
+      voice: Math.random(), // how high their voice is
+      quietUntil: 0, // they don't start talking again before this time
     };
   }
 
@@ -219,6 +222,7 @@ const crowd = (function () {
       person.x += Math.sin(person.heading) * person.speed * dt;
       person.y += Math.cos(person.heading) * person.speed * dt;
       moveLegs(person, dt);
+      updateHit(person, dt);
     }
     separate();
     for (const person of people) {

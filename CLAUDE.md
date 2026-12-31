@@ -84,7 +84,23 @@ Add to this section only when the designer makes a decision, in their words.
   is a different color, because in third person you can't see your face.
 - **Skin tones:** the crowd has five, from light to deep. Hair and clothes are
   paired so every face stands out. Your own face is a separate setting.
-- **Sound:** none yet.
+- **Stumble:** you are knocked away from what you hit, with a small twist, and
+  recover. The other person reacts too. (Not tipping forward: that looked like
+  stumbling into the person you just ran into.)
+- **Shadows:** soft shadows under people and kiosks.
+- **Tab icon:** your character striding on the door green.
+- **Link preview:** you walking through a crowd going the other way.
+  The text is "For everyone stuck behind someone slow."
+- **Play button:** the same green as the door.
+- **Font:** Righteous.
+- **Sound:** simple sound effects: footsteps that match your speed, a bump that is
+  louder for harder hits, a button click and a finish sound. Footsteps and murmur
+  sound gamey, not too realistic. People near you have footsteps and murmur, and
+  someone you bump into complains.
+- **Music:** "Mall stroll" for the title screen and "Power walk" for the actual game.
+- **Mute button:** on the start and finish screen.
+- **Restart during a run:** a button in the top right.
+- **How to move:** "Drag to walk" shows until you first move.
 - **Text:** your time and best time, on the start and finish screen.
 - **Movement:** feels good. Maneuvering is the main thing and slowing down is
   secondary (maybe come back to add it).

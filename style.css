@@ -1,3 +1,9 @@
+@font-face {
+  font-family: "Righteous";
+  src: url("fonts/Righteous.woff2") format("woff2");
+  font-display: block;
+}
+
 [hidden] {
   display: none !important;
 }
@@ -45,7 +51,7 @@ html, body {
 
 #menu {
   position: fixed;
-  top: 10px;
+  top: 60px; /* below the restart button */
   right: 10px;
   display: flex;
   flex-direction: column;
@@ -56,7 +62,7 @@ html, body {
 #menu-list {
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 90px);
+  max-height: calc(100vh - 140px);
   overflow-y: auto;
   touch-action: pan-y;
   gap: 4px;
@@ -107,10 +113,40 @@ html, body {
   top: 14px;
   left: 14px;
   color: var(--clockText);
-  font: bold 24px sans-serif;
-  font-variant-numeric: tabular-nums;
+  font: 24px Righteous, sans-serif;
   text-shadow: 0 1px 3px var(--clockShadow);
-  white-space: pre-line;
+  pointer-events: none;
+}
+
+/* Every digit gets the same width, so the running clock does not wobble. */
+#clock .digit {
+  display: inline-block;
+  width: 0.65em;
+  text-align: center;
+}
+
+#restart {
+  position: fixed;
+  top: 4px;
+  right: 4px;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: var(--clockText);
+  font: 20px Righteous, sans-serif;
+  text-shadow: 0 1px 3px var(--clockShadow);
+  touch-action: manipulation;
+}
+
+/* Shown until you first move. */
+#hint {
+  position: fixed;
+  top: 18%;
+  width: 100%;
+  color: var(--clockText);
+  font: 32px Righteous, sans-serif;
+  text-align: center;
+  text-shadow: 0 1px 3px var(--clockShadow);
   pointer-events: none;
 }
 
@@ -124,12 +160,13 @@ html, body {
   align-items: center;
   padding: 8vh 20px;
   color: var(--titleText);
-  font-family: sans-serif;
+  font-family: Righteous, sans-serif;
   text-align: center;
 }
 
 #screen h1 {
   margin: 0;
+  font-weight: normal;
   font-size: 32px;
 }
 
@@ -137,15 +174,23 @@ html, body {
 #screen.finished h1 {
   font-size: min(96px, 18vh, 24vw);
   line-height: 1;
-  font-variant-numeric: tabular-nums;
 }
 
 #best {
   color: var(--bestText);
   margin: 0 0 12px;
   font-size: 22px;
-  font-weight: bold;
-  font-variant-numeric: tabular-nums;
+}
+
+#mute {
+  display: block;
+  margin: 10px auto 0;
+  padding: 10px 20px;
+  border: 0;
+  background: none;
+  color: var(--muteText);
+  font: 18px Righteous, sans-serif;
+  touch-action: manipulation;
 }
 
 #play {
@@ -154,6 +199,6 @@ html, body {
   border-radius: 10px;
   background: var(--playButton);
   color: var(--playButtonText);
-  font: bold 24px sans-serif;
+  font: 24px Righteous, sans-serif;
   touch-action: manipulation;
 }

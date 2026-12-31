@@ -4,17 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Competitive Walking Simulator</title>
+  <meta name="description" content="For everyone stuck behind someone slow.">
+  <link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/icon-phone.png">
+  <!-- What a shared link shows. These need the full address of the game. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Competitive Walking Simulator">
+  <meta property="og:description" content="For everyone stuck behind someone slow.">
+  <meta property="og:url" content="https://nosborn2003-ux.github.io/competitive-walking/">
+  <meta property="og:image" content="https://nosborn2003-ux.github.io/competitive-walking/images/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <canvas id="view"></canvas>
   <div id="stick"><div id="knob"></div></div>
   <div id="clock"></div>
+  <button id="restart">Restart</button>
+  <div id="hint">Drag to walk</div>
   <div id="screen">
     <h1 id="title">Competitive Walking Simulator</h1>
     <div>
       <p id="best"></p>
       <button id="play">Play</button>
+      <button id="mute"></button>
     </div>
   </div>
   <div id="menu"></div>
@@ -24,6 +39,8 @@
   <script src="colors.js"></script>
   <script src="presets.js"></script>
   <script src="testmenu.js"></script>
+  <script src="music.js"></script>
+  <script src="sound.js"></script>
   <script src="stick.js"></script>
   <script src="player.js"></script>
   <script src="render.js"></script>

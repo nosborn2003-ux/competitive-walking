@@ -20,28 +20,40 @@ const render = (function () {
      attribute vec3 aNormal;
      uniform mat4 uCamera;
      uniform vec3 uCenter, uSize, uOffset;
-     uniform float uHeading, uNormalSign, uSwing, uHip;
+     uniform float uHeading, uNormalSign, uSwing, uTip, uTwist, uHip;
      varying vec3 vNormal, vWorld;
-     vec3 turn(vec3 v) {
-       float c = cos(uHeading), s = sin(uHeading);
+     varying vec2 vPatch;
+     vec3 turn(vec3 v, float angle) {
+       float c = cos(angle), s = sin(angle);
        return vec3(c * v.x - s * v.z, v.y, s * v.x + c * v.z);
      }
-     // Swing forward and back, for legs.
-     vec3 swing(vec3 v) {
+     // Twist, swing forward and back, then tip to the right.
+     vec3 bend(vec3 v) {
+       v = turn(v, uTwist);
        float c = cos(uSwing), s = sin(uSwing);
-       return vec3(v.x, c * v.y - s * v.z, s * v.y + c * v.z);
+       v = vec3(v.x, c * v.y - s * v.z, s * v.y + c * v.z);
+       c = cos(uTip), s = sin(uTip);
+       return vec3(c * v.x + s * v.y, c * v.y - s * v.x, v.z);
      }
      void main() {
        vec3 hip = vec3(0.0, uHip, 0.0);
-       vWorld = turn(swing(aPosition * uSize + uOffset - hip) + hip) + uCenter;
-       vNormal = turn(swing(aNormal)) * uNormalSign;
+       vWorld = turn(bend(aPosition * uSize + uOffset - hip) + hip, uHeading) + uCenter;
+       vPatch = aPosition.xz * uSize.xz;
+       vNormal = turn(bend(aNormal), uHeading) * uNormalSign;
        gl_Position = uCamera * vec4(vWorld, 1.0);
      }`,
     `precision highp float;
-     uniform vec3 uColor, uEye, uTileLight, uTileDark;
-     uniform float uTile;
+     uniform vec3 uColor, uEye, uTileLight, uTileDark, uSize;
+     uniform float uTile, uShadow, uSoftness;
      varying vec3 vNormal, vWorld;
+     varying vec2 vPatch;
      void main() {
+       if (uShadow > 0.0) {
+         // A flat dark patch that fades out toward its edges.
+         vec2 inside = smoothstep(0.0, uSoftness, uSize.xz * 0.5 - abs(vPatch));
+         gl_FragColor = vec4(uColor, uShadow * inside.x * inside.y);
+         return;
+       }
        float light = 0.72 + 0.28 * dot(normalize(vNormal), normalize(vec3(0.4, 0.8, 0.45)));
        vec3 color = uColor;
        if (uTile > 0.0 && vNormal.y > 0.5) {
@@ -58,8 +70,8 @@ const render = (function () {
 
   const uniform = {};
   for (const name of ["uCamera", "uCenter", "uSize", "uOffset", "uHeading",
-                      "uNormalSign", "uSwing", "uHip", "uColor", "uEye", "uTile",
-                      "uTileLight", "uTileDark"]) {
+                      "uNormalSign", "uSwing", "uTip", "uTwist", "uHip", "uColor", "uEye", "uTile",
+                      "uTileLight", "uTileDark", "uShadow", "uSoftness"]) {
     uniform[name] = gl.getUniformLocation(program, name);
   }
 
@@ -79,6 +91,7 @@ const render = (function () {
     clear(color.background);
     setCamera(player, cameraHeading);
     drawCorridor();
+    drawShadows([player, ...people], kiosks);
     for (const kiosk of kiosks) drawKiosk(kiosk);
     drawDoor();
     drawPerson(player, color.playerBody, color.playerHead, color.playerLegs, color.playerFace);
@@ -93,11 +106,18 @@ const render = (function () {
   // The start and finish screen: your character walking on the spot, seen from the
   // front and a little to the side.
   const model = { ...player, x: 0, y: 0, heading: Math.PI - 0.5, speed: 1.2, stride: 0 };
-  function drawCharacter(dt) {
+  function drawCharacter(dt, space) {
     moveLegs(model, dt);
     clear(color.screenBackground);
-    const middle = model.height * 0.4; // below the real middle, to leave room for the button
-    lookFrom([0, middle + 0.6, 4], [0, middle, 0], [0, 1, 0], Math.tan(Math.PI / 6));
+    // Fit the character between the text above and below, up to a largest size.
+    const distance = 4;
+    const screenHeight = canvas.clientHeight;
+    const room = Math.max(space.bottom - space.top, 10);
+    const meter = Math.min((room * 0.8) / model.height, screenHeight * 0.22); // in pixels
+    const above = screenHeight / 2 - (space.top + space.bottom) / 2; // how far to move it up, in pixels
+    const middle = model.height / 2 - above / meter;
+    lookFrom([0, middle + 0.6, distance], [0, middle, 0], [0, 1, 0], screenHeight / 2 / meter / distance);
+    drawShadows([model], []);
     drawPerson(model, color.playerBody, color.playerHead, color.playerLegs, color.playerFace);
   }
 
@@ -202,6 +222,33 @@ const render = (function () {
       [kiosk.halfWidth * 2, height, length], [0, height / 2, 0], color.kiosk, 36);
   }
 
+  // Soft patches on the floor. They are drawn right after the floor and before
+  // everything that stands on it.
+  function drawShadows(people, kiosks) {
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    gl.depthMask(false);
+    gl.enable(gl.POLYGON_OFFSET_FILL); // keeps them from flickering against the floor
+    gl.polygonOffset(-1, -4);
+    gl.uniform1f(uniform.uShadow, COLORS.shadowStrength);
+
+    gl.uniform1f(uniform.uSoftness, 0.35);
+    for (const person of people) {
+      drawBox(person, [person.width + 0.4, 0, person.depth + 0.5], [0, 0, 0], color.shadow, 6, 0, 30);
+    }
+    gl.uniform1f(uniform.uSoftness, 0.5);
+    for (const kiosk of kiosks) {
+      const length = kiosk.endY - kiosk.startY;
+      drawBox({ x: kiosk.x, y: kiosk.startY + length / 2, heading: 0 },
+        [kiosk.halfWidth * 2 + 0.8, 0, length + 0.8], [0, 0, 0], color.shadow, 6, 0, 30);
+    }
+
+    gl.uniform1f(uniform.uShadow, 0);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
   // Two legs, a body and a head, with a face that marks the front.
   function drawPerson(person, bodyColor, headColor, legColor, faceColor) {
     const { width, depth, height } = person;
@@ -222,7 +269,9 @@ const render = (function () {
       gl.uniform1f(uniform.uSwing, swing * side);
       drawBox(person, [width * 0.38, hip, depth * 0.65], [side * width * 0.25, hip / 2, 0], legColor, 36, lift);
     }
-    gl.uniform1f(uniform.uSwing, 0);
+    // Everything above the hip moves together after a bump.
+    const pose = person.hit ? hitPose(person) : { forward: 0, right: 0, twist: 0 };
+    bend(pose.forward, pose.right, pose.twist);
 
     drawBox(person, [width, bodyHeight, depth], [0, hip + bodyHeight / 2, 0], bodyColor, 36, lift);
     // The head: hair at the back and on top, and a face that fills the rest of the
@@ -238,16 +287,23 @@ const render = (function () {
       [0, chin + (headHeight + faceHeight) / 2, front], headColor, 36, lift);
     drawBox(person, [headWidth, faceHeight, faceDepth],
       [0, chin + faceHeight / 2, front], faceColor, 36, lift);
+    bend(0, 0, 0);
+  }
+
+  function bend(forward, right, twist) {
+    gl.uniform1f(uniform.uSwing, -forward);
+    gl.uniform1f(uniform.uTip, right);
+    gl.uniform1f(uniform.uTwist, twist);
   }
 
   // offset is [right, up, back] from the point on the floor.
-  function drawBox(at, size, offset, boxColor, vertexCount, lift = 0) {
+  function drawBox(at, size, offset, boxColor, vertexCount, lift = 0, firstVertex = 0) {
     gl.uniform3f(uniform.uCenter, at.x, lift, -at.y);
     gl.uniform1f(uniform.uHeading, at.heading);
     gl.uniform3fv(uniform.uSize, size);
     gl.uniform3fv(uniform.uOffset, offset);
     gl.uniform3fv(uniform.uColor, boxColor);
-    gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
+    gl.drawArrays(gl.TRIANGLES, firstVertex, vertexCount);
   }
 
   function resize() {

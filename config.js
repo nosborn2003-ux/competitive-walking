@@ -58,6 +58,11 @@ const CONFIG = {
     maxSpeedLoss: 0.9,    // part of your speed (0 to 1) lost in the hardest hit
     lightHitForgiveness: 2, // higher = light brushes cost less; 1 = no forgiveness
     stumbleTime: 1,       // longest time before you can speed up again; less for smaller losses
+    // How the bodies react. This is only for looks.
+    knockAngle: 30,       // how far your body tips away in the hardest hit
+    twistAngle: 20,       // how far your shoulders twist in the hardest hit
+    otherReaction: 1,     // how much the other person reacts; 0 = not at all, 1 = as much as you
+    reactionTime: 0.6,    // how long getting knocked and recovering takes
   },
 
   crowd: {
@@ -129,6 +134,25 @@ const CONFIG = {
     height: 2.3,
     x: 0,                 // 0 = middle of the wall, negative = left, positive = right
     clearSpace: 4,        // the crowd stays out of this much floor in front of the door
+  },
+
+  // How loud each sound is, from 0 (off) to 1.
+  sound: {
+    volume: 0.6,          // everything together
+    titleMusic: 0.5,      // on the start and finish screen
+    gameMusic: 0.3,       // during a run
+    footsteps: 0.25,      // yours, at top speed; quieter when you walk slowly
+    bumps: 0.9,           // the hardest hit; quieter for lighter ones
+    complaints: 0.4,      // someone you bumped into, in the hardest hit
+    complainAbove: 0.1,   // how hard a hit must be (0 to 1) before they complain
+    crowdFootsteps: 0.12, // someone right next to you; quieter further away
+    crowdFootstepsFrom: 4, // only this many of the nearest people have footsteps
+    murmur: 0.13,         // someone right next to you; quieter further away
+    murmurEvery: 4,       // average time before someone near you says something again
+    murmurVoices: 3,      // most people talking at the same time
+    hearingDistance: 7,   // how far away you can hear people
+    button: 0.3,
+    finish: 0.35,
   },
 
   keys: {

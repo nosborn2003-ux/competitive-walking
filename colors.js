@@ -32,6 +32,8 @@ const COLORS = {
   kiosk: "#1f4443",      // dark teal
   door: "#2fa344",       // grass
   doorBorder: "#1f6a2c",
+  shadow: "#3a2a1a",
+  shadowStrength: 0.4,   // 0 = no shadows, 1 = solid
 
   // --- During a run ---
   clockText: "#33241c",
@@ -44,8 +46,9 @@ const COLORS = {
   screenBackground: "#e5cfae",
   titleText: "#222222",       // also your time on the finish screen
   bestText: "#222222",
-  playButton: "#21a340",
+  playButton: "#2fa344", // same as the door
   playButtonText: "#ffffff",
+  muteText: "#222222",
 };
 
 // Make the colors available to style.css, for example as var(--clockText).
