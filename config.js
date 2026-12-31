@@ -98,6 +98,7 @@ const CONFIG = {
     speedVariation: 0.15, // up to this much faster or slower
     shiftEvery: 3,        // average time before someone moves to a new place in the bunch
     shiftAngle: 35,       // how sharply they walk sideways to it
+    waitSpeed: 0.7,       // slowest someone walks to let their bunch catch up, as part of its speed (0 to 1)
     avoidYou: 0.15,       // like avoidYou above; lower = the bunch parts less for you
   },
 

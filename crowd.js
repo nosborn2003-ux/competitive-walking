@@ -163,10 +163,12 @@ const crowd = (function () {
     for (const person of bunch.members) drift += loopDistance(bunch.y + person.placeY, person.y);
     bunch.y += drift / bunch.members.length;
 
-    // Members speed up or slow down to stay in their place.
+    // Members speed up or slow down to stay in their place. They never slow down
+    // much, because whoever is stuck behind them would have to stop too.
+    const slowest = bunch.speed * CONFIG.clumps.waitSpeed;
     for (const person of bunch.members) {
       const behind = loopDistance(person.y, bunch.y + person.placeY) * bunch.direction;
-      person.walkSpeed = clamp(bunch.speed + behind * 0.8, 0.2, bunch.speed + 0.6);
+      person.walkSpeed = clamp(bunch.speed + behind * 0.8, slowest, bunch.speed + 0.6);
       person.targetX = placeX(person);
     }
   }
