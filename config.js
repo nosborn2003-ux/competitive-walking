@@ -27,6 +27,13 @@ const CONFIG = {
     sharpTurnSlowdown: 1, // how much steering away from where you're heading slows you; 0 = not at all
   },
 
+  // How everyone's legs look. This doesn't change how anyone moves.
+  legs: {
+    length: 0.47,         // part of the body's height (0 to 1)
+    stepLength: 0.7,      // at an ordinary walk (1.2 meters per second); faster = longer steps
+    maxSwing: 30,         // furthest a leg swings forward or back
+  },
+
   stick: {
     radius: 80,           // screen pixels from the center to full speed
     deadZone: 0.08,       // part of the stick (0 to 1) that does nothing
@@ -77,6 +84,35 @@ const CONFIG = {
     depth: 0.3,
     height: 1.7,
     radius: 0.25,
+  },
+
+  // Some of the crowd walks in loose bunches.
+  // Everything not listed here works as in "walker" above.
+  clumps: {
+    share: 0.6,           // part of the crowd (0 to 1) that walks in bunches
+    size: 4,              // people in a bunch
+    sizeVariation: 1,     // up to this many more or fewer
+    width: 3.5,           // how far a bunch spreads across the corridor
+    depth: 2,             // how far it spreads from front to back
+    speed: 1.0,           // how fast a bunch walks
+    speedVariation: 0.15, // up to this much faster or slower
+    shiftEvery: 3,        // average time before someone moves to a new place in the bunch
+    shiftAngle: 35,       // how sharply they walk sideways to it
+    avoidYou: 0.15,       // like avoidYou above; lower = the bunch parts less for you
+  },
+
+  // Low blocks down the middle of the corridor.
+  kiosks: {
+    width: 2.5,
+    length: 4.5,          // along the corridor
+    lengthVariation: 1.5, // up to this much longer or shorter
+    gap: 11,              // open floor between two kiosks
+    gapVariation: 3,      // up to this much more or less
+    height: 1.1,
+    firstAt: 10,          // open floor after the start
+    clearEnd: 5,          // open floor before the destination
+    layout: 1,            // change this number for a different arrangement
+    crowdSeesAt: 6,       // how far ahead people start walking around one
   },
 
   corridor: {

@@ -3,21 +3,17 @@
 
 const crowd = (function () {
   const people = [];
+  const bunches = [];
   const corridor = CONFIG.corridor;
   const startY = -corridor.extraEnds;
   const endY = corridor.length + corridor.extraEnds;
+  const loopLength = endY - startY + 1; // people walk half a meter past each end
   const SIGHT = 8; // people further away than this along the corridor are ignored
   const RADIANS = Math.PI / 180;
 
   // Random numbers that repeat for the same seed, so versions can be compared with
   // the same starting crowd.
-  let seedState = crowdSeed;
-  function nextRandom() {
-    seedState = (seedState + 0x6d2b79f5) | 0;
-    let t = Math.imul(seedState ^ (seedState >>> 15), 1 | seedState);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  }
+  const nextRandom = makeRandom(crowdSeed);
 
   function random(min, max) {
     return min + nextRandom() * (max - min);
@@ -27,8 +23,8 @@ const crowd = (function () {
     return corridor.width / 2 - person.radius;
   }
 
-  function addPerson(kind) {
-    const person = {
+  function createPerson(kind) {
+    return {
       kind,
       width: kind.width,
       depth: kind.depth,
@@ -37,7 +33,16 @@ const crowd = (function () {
       direction: nextRandom() < 0.5 ? 1 : -1, // 1 = same way as you, -1 = against you
       walkSpeed: random(kind.minSpeed, kind.maxSpeed),
       touchingPlayer: false,
+      bunch: null,
+      kiosk: null,   // the kiosk they are walking around, if any
+      kioskSide: 0,  // 1 = passing it on the right side of the corridor, -1 = on the left
+      stride: Math.random() * 2 * Math.PI, // only for looks, so it does not use the crowd's seed
     };
+  }
+
+  // Someone walking alone.
+  function addPerson(kind) {
+    const person = createPerson(kind);
     pickSpot(person, false);
     person.angle = 0;
 
@@ -48,9 +53,14 @@ const crowd = (function () {
       const nearYou = Math.hypot(person.x - player.x, person.y - player.y) < CONFIG.crowd.clearStart;
       const nearOther = people.some((other) =>
         Math.hypot(person.x - other.x, person.y - other.y) < person.radius + other.radius);
-      if (!nearYou && !nearOther) break;
+      const inKiosk = kiosks.some((kiosk) => kioskContact(kiosk, person).gap < 0);
+      if (!nearYou && !nearOther && !inKiosk) break;
     }
     person.targetX = person.x;
+    startWalking(person);
+  }
+
+  function startWalking(person) {
     person.heading = person.direction > 0 ? 0 : Math.PI;
     person.speed = person.walkSpeed;
     people.push(person);
@@ -65,7 +75,10 @@ const crowd = (function () {
   // Choose a new place across the corridor to walk toward.
   function pickSpot(person, mayCross = true) {
     const kind = person.kind;
-    if (mayCross && nextRandom() < kind.crossChance) {
+    if (person.bunch) {
+      pickPlaceInBunch(person);
+      person.angle = kind.sidewaysAngle * RADIANS;
+    } else if (mayCross && nextRandom() < kind.crossChance) {
       const side = person.x > 0 ? -1 : 1;
       person.targetX = side * random(0.5, 1) * sideLimit(person);
       person.angle = kind.crossAngle * RADIANS;
@@ -76,8 +89,116 @@ const crowd = (function () {
     person.nextSpotIn = kind.moveSidewaysEvery * random(0.5, 1.5);
   }
 
+  // --- Bunches ---
+  // A bunch is a moving point. Each member has a place next to that point, walks
+  // toward it, and sometimes picks a new one, so the gaps keep shifting.
+
+  function addBunch(direction, y, size) {
+    const cfg = CONFIG.clumps;
+    const kind = {
+      ...CONFIG.walker,
+      avoidYou: cfg.avoidYou,
+      moveSidewaysEvery: cfg.shiftEvery,
+      sidewaysAngle: cfg.shiftAngle,
+    };
+    // Leave the start clear.
+    const clear = CONFIG.crowd.clearStart + cfg.depth / 2;
+    if (Math.abs(y - player.y) < clear) y = player.y + (y < player.y ? -clear : clear);
+
+    const bunch = { direction, y, speed: cfg.speed + random(-1, 1) * cfg.speedVariation, members: [] };
+    pickBunchSpot(bunch);
+    bunches.push(bunch);
+    for (let i = 0; i < size; i++) {
+      const person = createPerson(kind);
+      person.direction = direction;
+      person.walkSpeed = bunch.speed;
+      person.bunch = bunch;
+      bunch.members.push(person);
+      pickSpot(person);
+      person.x = placeX(person);
+      person.y = bunch.y + person.placeY;
+      startWalking(person);
+    }
+  }
+
+  // Where the middle of the bunch walks: on its own side, as far as its width allows.
+  function pickBunchSpot(bunch) {
+    const room = Math.max(0, (corridor.width - CONFIG.clumps.width) / 2 - CONFIG.walker.radius);
+    bunch.x = bunch.direction * random(0.4, 1) * room;
+    bunch.nextSpotIn = CONFIG.walker.moveSidewaysEvery * random(1, 3);
+  }
+
+  // Try a few places and take the one with the most room.
+  function pickPlaceInBunch(person) {
+    const { width, depth } = CONFIG.clumps;
+    let mostRoom = -1;
+    for (let i = 0; i < 5; i++) {
+      const x = random(-0.5, 0.5) * width;
+      const y = random(-0.5, 0.5) * depth;
+      let room = Infinity;
+      for (const mate of person.bunch.members) {
+        if (mate !== person && mate.placeX !== undefined) {
+          room = Math.min(room, Math.hypot(x - mate.placeX, y - mate.placeY));
+        }
+      }
+      if (room > mostRoom) {
+        mostRoom = room;
+        person.placeX = x;
+        person.placeY = y;
+      }
+    }
+  }
+
+  function placeX(person) {
+    const limit = sideLimit(person);
+    return clamp(person.bunch.x + person.placeX, -limit, limit);
+  }
+
+  function moveBunch(bunch, dt) {
+    bunch.nextSpotIn -= dt;
+    if (bunch.nextSpotIn <= 0) pickBunchSpot(bunch);
+
+    // The point goes where its members really are, so it never leaves them behind.
+    let drift = 0;
+    for (const person of bunch.members) drift += loopDistance(bunch.y + person.placeY, person.y);
+    bunch.y += drift / bunch.members.length;
+
+    // Members speed up or slow down to stay in their place.
+    for (const person of bunch.members) {
+      const behind = loopDistance(person.y, bunch.y + person.placeY) * bunch.direction;
+      person.walkSpeed = clamp(bunch.speed + behind * 0.8, 0.2, bunch.speed + 0.6);
+      person.targetX = placeX(person);
+    }
+  }
+
+  // Distance along the corridor, where walking out one end leads in at the other.
+  function loopDistance(from, to) {
+    const distance = to - from;
+    return distance - Math.round(distance / loopLength) * loopLength;
+  }
+
+  function addBunches() {
+    const cfg = CONFIG.clumps;
+    const sizes = [];
+    let left = Math.round(CONFIG.crowd.people * cfg.share);
+    while (left > 0) {
+      const size = Math.max(2, Math.round(cfg.size + random(-1, 1) * cfg.sizeVariation));
+      sizes.push(Math.min(size, left));
+      left -= size;
+    }
+    // Every other bunch walks against you, and each direction is spread out evenly.
+    const pairs = Math.ceil(sizes.length / 2);
+    sizes.forEach((size, i) => {
+      const y = startY + ((Math.floor(i / 2) + random(0.2, 0.8)) / pairs) * (endY - startY);
+      addBunch(i % 2 === 0 ? 1 : -1, y, size);
+    });
+  }
+
+  // --- Every step ---
+
   function update(dt) {
     sortAlongCorridor();
+    for (const bunch of bunches) moveBunch(bunch, dt);
     updateDirection(player);
     for (const person of people) updateDirection(person);
     for (let i = 0; i < people.length; i++) {
@@ -92,14 +213,16 @@ const crowd = (function () {
       person.speed += (person.wantedSpeed - person.speed) * ease(dt, kind.speedChangeTime);
       person.x += Math.sin(person.heading) * person.speed * dt;
       person.y += Math.cos(person.heading) * person.speed * dt;
+      moveLegs(person, dt);
     }
     separate();
     for (const person of people) {
+      for (const kiosk of kiosks) pushOutOfKiosk(kioskContact(kiosk, person), person);
       const limit = sideLimit(person);
       person.x = clamp(person.x, -limit, limit);
       // Walk out through one end and come back in through the other.
-      if (person.y > endY + 0.5) person.y = startY - 0.5;
-      if (person.y < startY - 0.5) person.y = endY + 0.5;
+      if (person.y > endY + 0.5) person.y -= loopLength;
+      if (person.y < startY - 0.5) person.y += loopLength;
     }
   }
 
@@ -127,7 +250,15 @@ const crowd = (function () {
 
   // Decide the direction and speed a person wants right now.
   function steer(person, index) {
-    const sideways = clamp((person.targetX - person.x) / 0.5, -1, 1) * person.angle;
+    let { targetX, angle } = person;
+    const ahead = findKioskAhead(person);
+    if (person.kiosk) {
+      targetX = besideKioskX(person);
+      // Turn sharply enough to be beside it in time.
+      const needed = Math.atan2(Math.abs(targetX - person.x), Math.max(ahead, 0.3));
+      angle = Math.max(angle, Math.min(needed, 80 * RADIANS));
+    }
+    const sideways = clamp((targetX - person.x) / 0.5, -1, 1) * angle;
     const straight = person.direction > 0 ? sideways : Math.PI - sideways;
 
     const result = { dodge: 0, speed: person.walkSpeed };
@@ -142,6 +273,33 @@ const crowd = (function () {
     const maxDodge = person.kind.dodgeAngle * RADIANS;
     person.wantedHeading = straight + clamp(result.dodge, -1, 1) * maxDodge;
     person.wantedSpeed = result.speed;
+  }
+
+  // Finds the kiosk someone has to walk around now, and returns how far ahead it is.
+  function findKioskAhead(person) {
+    for (const kiosk of kiosks) {
+      const near = person.direction > 0 ? kiosk.startY - person.y : person.y - kiosk.endY;
+      const far = person.direction > 0 ? kiosk.endY - person.y : person.y - kiosk.startY;
+      if (near > CONFIG.kiosks.crowdSeesAt || far < -person.radius) continue;
+      if (person.kiosk !== kiosk) {
+        // Choose a side once and stick to it: the side they were heading for, or
+        // their own right if that spot is behind the kiosk.
+        person.kiosk = kiosk;
+        const blocked = Math.abs(person.targetX) < kiosk.halfWidth + person.radius;
+        person.kioskSide = near <= 0 ? Math.sign(person.x) || 1
+          : blocked ? person.direction : Math.sign(person.targetX);
+      }
+      return near;
+    }
+    person.kiosk = null;
+    return Infinity;
+  }
+
+  // Squeeze the spot they wanted into the space between the kiosk and the wall.
+  function besideKioskX(person) {
+    const outer = sideLimit(person);
+    const inner = Math.min(outer, person.kiosk.halfWidth + person.radius + person.kind.personalSpace);
+    return person.kioskSide * (inner + (outer - inner) * Math.min(1, Math.abs(person.targetX) / outer));
   }
 
   // Turn away from a coming collision, and slow down behind someone close ahead.
@@ -196,7 +354,11 @@ const crowd = (function () {
     }
   }
 
-  for (let i = 0; i < CONFIG.crowd.people; i++) addPerson(CONFIG.walker);
+  addBunches();
+  while (people.length < CONFIG.crowd.people) addPerson(CONFIG.walker);
+  for (const person of people) {
+    for (const kiosk of kiosks) pushOutOfKiosk(kioskContact(kiosk, person), person);
+  }
 
   return { people, update };
 })();

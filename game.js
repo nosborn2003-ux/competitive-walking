@@ -18,6 +18,7 @@ function update(dt) {
   crowd.update(dt);
   contacts = [];
   for (const person of crowd.people) touchPerson(person);
+  touchKiosks();
   touchWalls();
   moveCamera(dt);
 }
@@ -64,6 +65,7 @@ function movePlayer(dt) {
   player.speed = Math.min(eased, Math.max(player.speed, m.walkSpeed) + build);
   player.x += forwardX * player.speed * dt;
   player.y += forwardY * player.speed * dt;
+  moveLegs(player, dt);
 }
 
 // In radians per second. The faster you go, the slower you turn.
@@ -81,6 +83,14 @@ function touchPerson(person) {
   person.touchingPlayer = touch(gap, person.touchingPlayer, dx / distance, dy / distance,
     Math.sin(person.heading) * person.speed, Math.cos(person.heading) * person.speed);
   pushApart(player, person);
+}
+
+function touchKiosks() {
+  for (const kiosk of kiosks) {
+    const contact = kioskContact(kiosk, player);
+    kiosk.touchingPlayer = touch(contact.gap, kiosk.touchingPlayer, contact.x, contact.y, 0, 0);
+    pushOutOfKiosk(contact, player);
+  }
 }
 
 function touchWalls() {

@@ -1,4 +1,4 @@
-// The test menu: picks a preset, flips toggles, and restarts the run.
+// The test menu: picks a preset, flips toggles, adjusts numbers, and restarts the run.
 //
 // The choice is kept in the page address, and every change reloads the page. This
 // file runs before the rest of the game, so the other files just read CONFIG.
@@ -17,6 +17,25 @@ const crowdSeed = (function () {
     const on = address.get(name) === "on";
     if (on !== CONFIG.toggles[name]) changedByHand = true;
     CONFIG.toggles[name] = on;
+  }
+
+  // Then any numbers changed with - and +.
+  for (const { setting, min, max } of ADJUSTMENTS) {
+    if (!address.has(setting)) continue;
+    const value = Number(address.get(setting));
+    if (!Number.isFinite(value)) continue;
+    if (value !== getSetting(setting)) changedByHand = true;
+    setSetting(setting, Math.min(Math.max(value, min), max));
+  }
+
+  function getSetting(path) {
+    const [section, name] = path.split(".");
+    return CONFIG[section][name];
+  }
+
+  function setSetting(path, value) {
+    const [section, name] = path.split(".");
+    CONFIG[section][name] = value;
   }
 
   function applyChanges(target, changes, path) {
@@ -46,15 +65,18 @@ const crowdSeed = (function () {
   for (const name of presetNames) {
     addButton(list, name, name === preset, () => go({ preset: name, crowd: seed }));
   }
-  if (Object.keys(CONFIG.toggles).length > 0) addLine();
+  addLine();
   for (const [name, on] of Object.entries(CONFIG.toggles)) {
     addButton(list, `${name}: ${on ? "on" : "off"}`, on, () => {
       address.set(name, on ? "off" : "on");
       go(address);
     });
   }
+  for (const adjustment of ADJUSTMENTS) {
+    if (!adjustment.needs || CONFIG.toggles[adjustment.needs]) addAdjustment(adjustment);
+  }
   addLine();
-  addButton(list, "Restart", false, () => location.reload());
+  const restart = addButton(list, "Restart", false, () => go(address));
   addButton(list, "New crowd", false, () => {
     address.set("crowd", 1 + Math.floor(Math.random() * 9999));
     go(address);
@@ -63,12 +85,36 @@ const crowdSeed = (function () {
   // Touching the menu must not start the joystick.
   menu.addEventListener("pointerdown", (e) => e.stopPropagation());
 
+  // A row with - and +. The new number is used from the next restart, so you can
+  // tap several times first.
+  function addAdjustment({ label, setting, step, min, max }) {
+    const row = document.createElement("div");
+    row.className = "adjustment";
+    const text = document.createElement("span");
+    let value = getSetting(setting);
+    const show = () => { text.textContent = `${label}: ${value}`; };
+    const change = (amount) => {
+      value = Math.min(Math.max(value + amount, min), max);
+      value = Math.round(value * 100) / 100; // avoid numbers like 0.30000000000000004
+      address.set(setting, value);
+      show();
+      restart.textContent = "Restart to apply";
+      restart.classList.add("selected");
+    };
+    show();
+    addButton(row, "\u2212", false, () => change(-step));
+    row.append(text);
+    addButton(row, "+", false, () => change(step));
+    list.append(row);
+  }
+
   function addButton(parent, text, selected, onClick) {
     const button = document.createElement("button");
     button.textContent = text;
     button.classList.toggle("selected", selected);
     button.addEventListener("click", onClick);
     parent.append(button);
+    return button;
   }
 
   function addLine() {
@@ -76,7 +122,9 @@ const crowdSeed = (function () {
   }
 
   function go(choices) {
-    location.search = new URLSearchParams(choices).toString();
+    const next = "?" + new URLSearchParams(choices).toString();
+    if (next === location.search) location.reload();
+    else location.search = next;
   }
 
   return seed;

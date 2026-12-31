@@ -8,6 +8,7 @@ const render = (function () {
   const COLORS = {
     background: [0.73, 0.77, 0.8],
     corridor: [0.8, 0.8, 0.76],
+    kiosk: [0.72, 0.56, 0.4],
     player: [0.9, 0.35, 0.2],
     playerHead: [0.15, 0.13, 0.3],
     crowd: [0.35, 0.5, 0.68],
@@ -27,15 +28,21 @@ const render = (function () {
      attribute vec3 aNormal;
      uniform mat4 uCamera;
      uniform vec3 uCenter, uSize, uOffset;
-     uniform float uHeading, uNormalSign;
+     uniform float uHeading, uNormalSign, uSwing, uHip;
      varying vec3 vNormal, vWorld;
      vec3 turn(vec3 v) {
        float c = cos(uHeading), s = sin(uHeading);
        return vec3(c * v.x - s * v.z, v.y, s * v.x + c * v.z);
      }
+     // Swing forward and back, for legs.
+     vec3 swing(vec3 v) {
+       float c = cos(uSwing), s = sin(uSwing);
+       return vec3(v.x, c * v.y - s * v.z, s * v.y + c * v.z);
+     }
      void main() {
-       vWorld = turn(aPosition * uSize + uOffset) + uCenter;
-       vNormal = turn(aNormal) * uNormalSign;
+       vec3 hip = vec3(0.0, uHip, 0.0);
+       vWorld = turn(swing(aPosition * uSize + uOffset - hip) + hip) + uCenter;
+       vNormal = turn(swing(aNormal)) * uNormalSign;
        gl_Position = uCamera * vec4(vWorld, 1.0);
      }`,
     `precision highp float;
@@ -57,7 +64,7 @@ const render = (function () {
 
   const uniform = {};
   for (const name of ["uCamera", "uCenter", "uSize", "uOffset", "uHeading",
-                      "uNormalSign", "uColor", "uEye", "uTile"]) {
+                      "uNormalSign", "uSwing", "uHip", "uColor", "uEye", "uTile"]) {
     uniform[name] = gl.getUniformLocation(program, name);
   }
 
@@ -76,6 +83,7 @@ const render = (function () {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     setCamera(player, cameraHeading);
     drawCorridor();
+    for (const kiosk of kiosks) drawKiosk(kiosk);
     drawPerson(player, COLORS.player, COLORS.playerHead);
     for (const person of people) drawPerson(person, COLORS.crowd, COLORS.crowd);
   }
@@ -120,22 +128,46 @@ const render = (function () {
     gl.cullFace(gl.BACK);
   }
 
-  // A body and a head, with a lighter face that marks the front.
+  function drawKiosk(kiosk) {
+    const length = kiosk.endY - kiosk.startY;
+    const { height } = CONFIG.kiosks;
+    drawBox({ x: 0, y: kiosk.startY + length / 2, heading: 0 },
+      [kiosk.halfWidth * 2, height, length], [0, height / 2, 0], COLORS.kiosk, 36);
+  }
+
+  // Two legs, a body and a head, with a lighter face that marks the front.
   function drawPerson(person, bodyColor, headColor) {
     const { width, depth, height } = person;
+    const hip = height * CONFIG.legs.length;
     const headHeight = height * 0.16;
     const headDepth = depth * 0.8;
     const headMiddle = height - headHeight / 2;
-    drawBox(person, [width, height - headHeight, depth],
-      [0, (height - headHeight) / 2, 0], bodyColor, 36);
-    drawBox(person, [width * 0.55, headHeight, headDepth], [0, headMiddle, 0], headColor, 36);
+    const bodyHeight = height - headHeight - hip;
+
+    // How far the legs must swing to cover one step.
+    const furthest = Math.min(Math.asin(Math.min(1, stepLength(person.speed) / (2 * hip))),
+      (CONFIG.legs.maxSwing * Math.PI) / 180);
+    const swing = furthest * Math.sin(person.stride);
+    // Swung legs reach less far down, so lower the whole person to keep the feet on the floor.
+    const lift = -hip * (1 - Math.cos(swing));
+
+    const legColor = bodyColor.map((c) => c * 0.65);
+    gl.uniform1f(uniform.uHip, hip);
+    for (const side of [-1, 1]) {
+      gl.uniform1f(uniform.uSwing, swing * side);
+      drawBox(person, [width * 0.38, hip, depth * 0.65], [side * width * 0.25, hip / 2, 0], legColor, 36, lift);
+    }
+    gl.uniform1f(uniform.uSwing, 0);
+
+    drawBox(person, [width, bodyHeight, depth], [0, hip + bodyHeight / 2, 0], bodyColor, 36, lift);
+    drawBox(person, [width * 0.55, headHeight, headDepth], [0, headMiddle, 0], headColor, 36, lift);
     drawBox(person, [width * 0.45, headHeight * 0.7, 0.04],
-      [0, headMiddle, -headDepth / 2 - 0.02], COLORS.face, 36);
+      [0, headMiddle, -headDepth / 2 - 0.02], COLORS.face, 36, lift);
   }
 
   // offset is [right, up, back] from the point on the floor.
-  function drawBox(at, size, offset, color, vertexCount) {
-    gl.uniform3f(uniform.uCenter, at.x, 0, -at.y);
+  function drawBox(at, size, offset, color, vertexCount, lift = 0) {
+    gl.uniform3f(uniform.uCenter, at.x, lift, -at.y);
     gl.uniform1f(uniform.uHeading, at.heading);
     gl.uniform3fv(uniform.uSize, size);
     gl.uniform3fv(uniform.uOffset, offset);

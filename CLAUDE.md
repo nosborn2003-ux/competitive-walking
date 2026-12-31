@@ -91,3 +91,19 @@ Add to this section only when the designer makes a decision, in their words.
 - **Camera:** follows smoothly while moving more or less forward, but adjusts
   quicker if it gets too misaligned (a sharp turn of 90 degrees or more). So
   it's generally smooth but can correct faster.
+- **Clumps:** most people walk in loose, uneven bunches at the
+  pace of a slow walker, in both directions, with clear stretches between.
+  People drift around inside a bunch, so gaps open and close. Bunches are wide,
+  about half the corridor, and part for you less than people walking alone. A
+  tight side-by-side row stays special to families.
+- **Test menu adjustments:** a few numbers can be changed in the menu.
+- **Legs:** a really simple leg movement animation that matches each person's
+  speed.
+- **Setting:** the original inspiration is a mall, with kiosks in the middle of
+  the open aisle, or escalators and other things in the middle.
+- **Kiosks:** low kiosks only for now, down the middle of the
+  corridor instead of making it narrower. Varied lengths and spacing, and the
+  same layout on every restart. Hitting one works like hitting a wall.
+- **Default version:** kiosks + light clumps feels really good: actually finding
+  gaps and doing a lot more lateral maneuvering, which is a huge part of the feel
+  wanted.

@@ -52,6 +52,9 @@ html, body {
 #menu-list {
   display: flex;
   flex-direction: column;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  touch-action: pan-y;
   gap: 4px;
   padding: 8px;
   border-radius: 8px;
@@ -63,6 +66,7 @@ html, body {
 }
 
 #menu button {
+  flex-shrink: 0;
   padding: 10px 14px;
   border: 0;
   border-radius: 6px;
@@ -82,4 +86,18 @@ html, body {
   margin: 4px 0;
   border: 0;
   border-top: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+#menu .adjustment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font: 15px sans-serif;
+}
+
+#menu .adjustment span {
+  flex: 1;
+  min-width: 140px;
+  text-align: center;
 }
