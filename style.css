@@ -38,3 +38,48 @@ html, body {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.8);
 }
+
+#menu {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+#menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+#menu-list[hidden] {
+  display: none;
+}
+
+#menu button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #222;
+  font: 15px sans-serif;
+  touch-action: manipulation;
+}
+
+#menu button.selected {
+  background: #e55a33;
+  color: #fff;
+}
+
+#menu hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.4);
+}

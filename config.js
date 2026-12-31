@@ -3,15 +3,28 @@
 // Change a number, save, and refresh the page.
 
 const CONFIG = {
+  // Mechanics that can be switched on and off in the test menu.
+  toggles: {},
+
   player: {
-    topSpeed: 2.6,        // meters per second with the stick pushed all the way
-    speedUpTime: 0.35,    // higher = slower to pick up speed
+    speedUpTime: 0.35,    // higher = slower to pick up speed, up to walkSpeed below
     slowDownTime: 0.25,   // higher = slower to lose speed
     turnTime: 0.12,       // higher = slower to turn to a new direction
     width: 0.5,           // shoulder to shoulder
     depth: 0.3,           // front to back
     height: 1.75,
     radius: 0.25,         // how close your center can get to a wall or person
+  },
+
+  // Up to walkSpeed you are quick and nimble. Above it, speed builds slowly and
+  // you turn wider the faster you go.
+  momentum: {
+    topSpeed: 3.6,        // meters per second with the stick pushed all the way
+    walkSpeed: 1.8,       // you get this fast quickly
+    buildTime: 4,         // time to build from walkSpeed to topSpeed
+    turnSpeedWalking: 300, // degrees per second at walkSpeed and below
+    turnSpeedAtTop: 40,   // degrees per second at topSpeed; lower = wider turns
+    sharpTurnSlowdown: 1, // how much steering away from where you're heading slows you; 0 = not at all
   },
 
   stick: {

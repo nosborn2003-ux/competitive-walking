@@ -2,6 +2,7 @@
 // Angles are in radians here: 0 is forward along the corridor, positive is right.
 
 const MAX_STEP = 1 / 120; // long frames are split up, so speed doesn't depend on frame rate
+const topSpeed = CONFIG.momentum.topSpeed;
 
 let cameraHeading = 0;
 
@@ -23,14 +24,20 @@ function movePlayer(dt) {
 
   // The stick's angle is relative to the camera.
   const push = Math.min(Math.hypot(stick.x, stick.y), 1);
+  let turnLeft = 0; // how far you still have to turn
   if (push > 0) {
-    const wanted = cameraHeading + Math.atan2(stick.x, stick.y);
-    player.heading += angleBetween(player.heading, wanted) * ease(dt, cfg.turnTime);
+    turnLeft = angleBetween(player.heading, cameraHeading + Math.atan2(stick.x, stick.y));
+    const mostTurn = maxTurnSpeed() * dt;
+    player.heading += clamp(turnLeft * ease(dt, cfg.turnTime), -mostTurn, mostTurn);
   }
   const forwardX = Math.sin(player.heading);
   const forwardY = Math.cos(player.heading);
 
-  let wantedSpeed = push * cfg.topSpeed;
+  let wantedSpeed = push * topSpeed;
+  // Steering away from where you are heading brakes you: a little for a small
+  // turn, all the way to a stop for a quarter turn or more.
+  const lost = 1 - Math.max(0, Math.cos(turnLeft));
+  wantedSpeed *= 1 - lost * CONFIG.momentum.sharpTurnSlowdown;
   // Pushing against something: keep only the speed along it, plus its own speed.
   for (const contact of contacts) {
     const into = forwardX * contact.x + forwardY * contact.y;
@@ -43,9 +50,20 @@ function movePlayer(dt) {
   if (player.stumble > 0) wantedSpeed = Math.min(wantedSpeed, player.speed);
 
   const easeTime = wantedSpeed > player.speed ? cfg.speedUpTime : cfg.slowDownTime;
-  player.speed += (wantedSpeed - player.speed) * ease(dt, easeTime);
+  const eased = player.speed + (wantedSpeed - player.speed) * ease(dt, easeTime);
+  // Above walking speed, speed can only build slowly.
+  const m = CONFIG.momentum;
+  const build = m.buildTime > 0 ? ((m.topSpeed - m.walkSpeed) / m.buildTime) * dt : Infinity;
+  player.speed = Math.min(eased, Math.max(player.speed, m.walkSpeed) + build);
   player.x += forwardX * player.speed * dt;
   player.y += forwardY * player.speed * dt;
+}
+
+// In radians per second. The faster you go, the slower you turn.
+function maxTurnSpeed() {
+  const m = CONFIG.momentum;
+  const hurry = clamp((player.speed - m.walkSpeed) / (m.topSpeed - m.walkSpeed), 0, 1);
+  return (m.turnSpeedWalking + (m.turnSpeedAtTop - m.turnSpeedWalking) * hurry) * (Math.PI / 180);
 }
 
 function touchPerson(person) {
@@ -93,13 +111,13 @@ function bump(closingSpeed) {
   const hardness = Math.pow(Math.min(closingSpeed / cfg.hardSpeed, 1), cfg.lightHitForgiveness);
   const lost = player.speed * hardness * cfg.maxSpeedLoss;
   player.speed -= lost;
-  player.stumble = Math.max(player.stumble, cfg.stumbleTime * (lost / CONFIG.player.topSpeed));
+  player.stumble = Math.max(player.stumble, cfg.stumbleTime * (lost / topSpeed));
 }
 
 function moveCamera(dt) {
   // The camera swings fastest when you walk sideways. It doesn't swing when you
   // walk straight at it, because that would make you spin.
-  const swing = Math.sin(player.heading - cameraHeading) * (player.speed / CONFIG.player.topSpeed);
+  const swing = Math.sin(player.heading - cameraHeading) * (player.speed / topSpeed);
   cameraHeading += swing * CONFIG.camera.swingSpeed * (Math.PI / 180) * dt;
 }
 

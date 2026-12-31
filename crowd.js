@@ -9,8 +9,18 @@ const crowd = (function () {
   const SIGHT = 8; // people further away than this along the corridor are ignored
   const RADIANS = Math.PI / 180;
 
+  // Random numbers that repeat for the same seed, so versions can be compared with
+  // the same starting crowd.
+  let seedState = crowdSeed;
+  function nextRandom() {
+    seedState = (seedState + 0x6d2b79f5) | 0;
+    let t = Math.imul(seedState ^ (seedState >>> 15), 1 | seedState);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
   function random(min, max) {
-    return min + Math.random() * (max - min);
+    return min + nextRandom() * (max - min);
   }
 
   function sideLimit(person) {
@@ -24,7 +34,7 @@ const crowd = (function () {
       depth: kind.depth,
       height: kind.height,
       radius: kind.radius,
-      direction: Math.random() < 0.5 ? 1 : -1, // 1 = same way as you, -1 = against you
+      direction: nextRandom() < 0.5 ? 1 : -1, // 1 = same way as you, -1 = against you
       walkSpeed: random(kind.minSpeed, kind.maxSpeed),
       touchingPlayer: false,
     };
@@ -55,7 +65,7 @@ const crowd = (function () {
   // Choose a new place across the corridor to walk toward.
   function pickSpot(person, mayCross = true) {
     const kind = person.kind;
-    if (mayCross && Math.random() < kind.crossChance) {
+    if (mayCross && nextRandom() < kind.crossChance) {
       const side = person.x > 0 ? -1 : 1;
       person.targetX = side * random(0.5, 1) * sideLimit(person);
       person.angle = kind.crossAngle * RADIANS;

@@ -77,3 +77,14 @@ Add to this section only when the designer makes a decision, in their words.
   is a different color, because in third person you can't see your face.
 - **Sound:** none yet.
 - **Text:** your time and best time, with a tap to restart after you finish.
+- **Current focus:** pause on the clock and destination until the overall feel of
+  movement and avoiding feels really good. The core problem is that going fast
+  has no downside: it's easy and optimal to hold forward at max speed.
+- **Test menu:** presets and toggles for different settings and prototype
+  builds, to quickly play different versions. Presets are in `presets.js`. One
+  toggle per mechanic. When a winner
+  is picked, make it the default and delete the rest.
+- **Momentum:** heavy feels the best (now the default): the faster you go, the wider you turn. A brisk
+  walk comes quickly, but a higher top speed takes a few clear seconds to build.
+  Clumps in the crowd come next, then narrow points only if those two aren't
+  enough.
