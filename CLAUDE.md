@@ -17,6 +17,8 @@ decisions quickly.
   together: point out its flaws and propose tweaks that fix them. The final call
   is still the designer's.
 - Build only what was asked for. No extras.
+- This repo is public. Keep ideas that are not built yet out of it, including this
+  file and commit messages.
 - If a request leaves out something that affects how the game plays, ask one
   short question. If it's a small detail, choose the simplest option, build it,
   and say what you chose.
@@ -68,9 +70,6 @@ Add to this section only when the designer makes a decision, in their words.
   - Each person has their own walking speed, and most are slower than your top
     speed, which creates slow clumps you get stuck behind.
   - They steer around each other, but only partly around you.
-- **Sudden changes (later, after the movement is built):** certain types of
-  people, where the tell is what they look like. Someone on their phone walks at
-  an angle, a baby moves more randomly, families walk side by side to block it.
 - **Race:** the clock for the prototype. It starts when you first move, stops
   when you walk through the green door, and shows your best time. New crowd each
   restart; the kiosks stay the same.
@@ -121,8 +120,7 @@ Add to this section only when the designer makes a decision, in their words.
 - **Clumps:** most people walk in loose, uneven bunches at the
   pace of a slow walker, in both directions, with clear stretches between.
   People drift around inside a bunch, so gaps open and close. Bunches are wide,
-  about half the corridor, and part for you less than people walking alone. A
-  tight side-by-side row stays special to families.
+  about half the corridor, and part for you less than people walking alone.
 - **Test menu adjustments:** a few numbers can be changed in the menu.
 - **Test menu hidden for testers:** it only shows when the address ends with
   `?test`.
@@ -136,7 +134,6 @@ Add to this section only when the designer makes a decision, in their words.
 - **Default version:** kiosks + light clumps feels really good: actually finding
   gaps and doing a lot more lateral maneuvering, which is a huge part of the feel
   wanted.
-- **Solo first:** build the solo structure before any multiplayer race.
 - **Start and finish screen:** "Competitive Walking Simulator", your character
   walking, your best time and a play button. When you finish, your
   time is the main thing, very large in place of the title, with "Play again". No "back to menu" for now.
