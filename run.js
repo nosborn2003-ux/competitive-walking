@@ -10,8 +10,14 @@ const run = (function () {
   const hint = document.getElementById("hint");
 
   // Times are only comparable when the settings are the same, so each version of
-  // the game keeps its own best time. Sound settings don't matter.
-  const bestKey = "best-time-" + hash(JSON.stringify({ ...CONFIG, sound: undefined }));
+  // the game keeps its own best time. Sound settings and switched-off toggles don't
+  // matter.
+  const togglesOn = Object.fromEntries(Object.entries(CONFIG.toggles).filter(([, on]) => on));
+  const bestKey = "best-time-" + hash(JSON.stringify({
+    ...CONFIG,
+    toggles: togglesOn,
+    sound: undefined,
+  }));
 
   let state = "screen"; // "screen", "ready" (waiting for the first move) or "running"
   let time = 0;

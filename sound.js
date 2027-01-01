@@ -4,6 +4,7 @@
 const sound = (function () {
   const cfg = CONFIG.sound;
   let audio = null;
+  let leftPage = false; // the page was off the screen since the last tap
   let output;
   let noise;
   let voiceWave;
@@ -32,13 +33,28 @@ const sound = (function () {
     }
     if (audio.state !== "running") audio.resume().catch(() => {});
   }
-  window.addEventListener("pointerup", unlock, true);
+  window.addEventListener("pointerup", (e) => {
+    // iPhones often can't restart the old sound after you leave the page and come
+    // back, even when they say it is running. So make it again from scratch.
+    if (audio && leftPage && (e.pointerType !== "mouse" || audio.state !== "running")) {
+      if (stopSong) stopSong();
+      stopSong = null;
+      audio.close().catch(() => {});
+      audio = null;
+    }
+    leftPage = false;
+    unlock();
+  }, true);
 
   // Be quiet while the page is not on the screen.
   document.addEventListener("visibilitychange", () => {
     if (!audio) return;
-    if (document.hidden) audio.suspend();
-    else unlock();
+    if (document.hidden) {
+      leftPage = true;
+      audio.suspend().catch(() => {});
+    } else {
+      unlock();
+    }
   });
 
   // Change to a song from music.js, after wait seconds.
@@ -164,6 +180,11 @@ const sound = (function () {
 
   // --- The crowd ---
 
+  // In seconds. Not the sound's own clock, because that starts over with new sound.
+  function clockTime() {
+    return performance.now() / 1000;
+  }
+
   // Everyone keeps the same voice. person.voice is a number from 0 to 1.
   function voicePitch(person) {
     return 130 * Math.pow(2.4, person.voice);
@@ -179,7 +200,7 @@ const sound = (function () {
 
   // Someone you bumped into: two or three falling notes, higher after a harder hit.
   function complain(person, strength, listener, viewHeading) {
-    if (!isOn() || strength < cfg.complainAbove || audio.currentTime < person.quietUntil) return;
+    if (!isOn() || strength < cfg.complainAbove || clockTime() < person.quietUntil) return;
     const pitch = voicePitch(person) * (1.3 + 0.5 * strength);
     const volume = cfg.complaints * (0.5 + 0.5 * strength);
     const pan = panOf(person, listener, viewHeading);
@@ -190,13 +211,13 @@ const sound = (function () {
       wah(pitch * note, pitch * note * 0.8, volume, time, wait, pan);
       wait += time + 0.02;
     });
-    person.quietUntil = audio.currentTime + 1;
+    person.quietUntil = clockTime() + 1;
   }
 
   // Footsteps and murmur of the people near you. Runs once per frame.
   function crowdAround(people, listener, viewHeading, dt) {
     if (!isOn()) return;
-    const now = audio.currentTime;
+    const now = clockTime();
     const near = [];
     for (const person of people) {
       const leftFoot = Math.cos(person.stride) > 0;
@@ -232,7 +253,7 @@ const sound = (function () {
       wah(pitch, pitch * (0.9 + Math.random() * 0.2), volume, time, wait, pan);
       wait += time * 0.9; // syllables run into each other a little
     }
-    person.quietUntil = audio.currentTime + wait;
+    person.quietUntil = clockTime() + wait;
   }
 
   // --- The start and finish screen ---

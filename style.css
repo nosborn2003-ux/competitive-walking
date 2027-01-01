@@ -151,7 +151,7 @@ html, body {
   border-radius: 10px;
   background: var(--hintPanel);
   color: var(--clockText);
-  font: 30px Righteous, sans-serif;
+  font: min(30px, 8vw) Righteous, sans-serif;
   text-align: center;
   pointer-events: none;
 }

@@ -53,6 +53,8 @@ Add to this section only when the designer makes a decision, in their words.
   - The camera slowly follows behind.
   - On a computer, the same stick is dragged with the mouse. No other control
     scheme for the prototype.
+  - The stick stays where you first touched. A stick that follows your thumb and a
+    locked stick in the bottom right were tried, and the original is the best.
 - **Platform:** playable on mobile.
 - **Contact:** bump and stumble, scaled by how hard you hit. The whole point is
   that you are trying to avoid people and be aware of unpredictable movement.
@@ -100,7 +102,7 @@ Add to this section only when the designer makes a decision, in their words.
 - **Music:** "Mall stroll" for the title screen and "Power walk" for the actual game.
 - **Mute button:** on the start and finish screen.
 - **Restart during a run:** a button in the top right.
-- **Instructions:** how to move, what the goal is and what to avoid. They show until
+- **Instructions:** how to move ("Hold and drag to walk"), what the goal is and what to avoid. They show until
   you first move.
 - **Text:** your time and best time, on the start and finish screen.
 - **Movement:** feels good. Maneuvering is the main thing and slowing down is
