@@ -46,6 +46,8 @@ function update(dt) {
   for (const person of crowd.people) touchPerson(person);
   touchKiosks();
   touchWalls();
+  // The crowd can't push you off the start before the clock runs.
+  if (run.isWaiting()) player.x = player.y = 0;
   moveCamera(dt);
   if (player.y >= CONFIG.corridor.length) {
     run.end();

@@ -103,5 +103,5 @@ const run = (function () {
     return h;
   }
 
-  return { start, tick, end, openSpace, showClock, isPlaying: () => state !== "screen" };
+  return { start, tick, end, openSpace, showClock, isWaiting: () => state === "ready", isPlaying: () => state !== "screen" };
 })();

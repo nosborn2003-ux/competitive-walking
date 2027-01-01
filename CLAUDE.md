@@ -38,6 +38,9 @@ decisions quickly.
   designer can tune it.
 - Every color the player sees goes in `colors.js`, so the designer can try them.
 - Movement is independent of frame rate.
+- Browsers keep old files for up to 10 minutes. Whenever a file that `index.html` loads
+  changes, raise the version number (`?v=`) on all of them in `index.html`, once per
+  push. Check the last commit to see if it was already raised.
 - The designer makes the commits. Don't commit or push unless asked.
 
 ## Design decisions
