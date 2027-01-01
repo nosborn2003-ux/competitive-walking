@@ -17,11 +17,11 @@ const render = (function () {
 
   const program = buildProgram(
     `attribute vec3 aPosition;
-     attribute vec3 aNormal;
+     attribute vec3 aNormal, aColor;
      uniform mat4 uCamera;
      uniform vec3 uCenter, uSize, uOffset;
      uniform float uHeading, uNormalSign, uSwing, uTip, uTwist, uHip;
-     varying vec3 vNormal, vWorld;
+     varying vec3 vNormal, vWorld, vColor;
      varying vec2 vPatch;
      vec3 turn(vec3 v, float angle) {
        float c = cos(angle), s = sin(angle);
@@ -39,13 +39,14 @@ const render = (function () {
        vec3 hip = vec3(0.0, uHip, 0.0);
        vWorld = turn(bend(aPosition * uSize + uOffset - hip) + hip, uHeading) + uCenter;
        vPatch = aPosition.xz * uSize.xz;
+       vColor = aColor;
        vNormal = turn(bend(aNormal), uHeading) * uNormalSign;
        gl_Position = uCamera * vec4(vWorld, 1.0);
      }`,
     `precision highp float;
      uniform vec3 uColor, uEye, uTileLight, uTileDark, uSize;
      uniform float uTile, uShadow, uSoftness;
-     varying vec3 vNormal, vWorld;
+     varying vec3 vNormal, vWorld, vColor;
      varying vec2 vPatch;
      void main() {
        if (uShadow > 0.0) {
@@ -55,7 +56,7 @@ const render = (function () {
          return;
        }
        float light = 0.72 + 0.28 * dot(normalize(vNormal), normalize(vec3(0.4, 0.8, 0.45)));
-       vec3 color = uColor;
+       vec3 color = uColor * vColor;
        if (uTile > 0.0 && vNormal.y > 0.5) {
          vec2 tile = floor(vWorld.xz / uTile);
          vec3 middle = (uTileLight + uTileDark) * 0.5;
@@ -75,7 +76,9 @@ const render = (function () {
     uniform[name] = gl.getUniformLocation(program, name);
   }
 
-  buildCube();
+  const cube = buildCube();
+  const sceneries = new Map(); // one for each map that was drawn
+  use(cube);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
   gl.uniform1f(uniform.uNormalSign, 1); // only the corridor changes this, while it is drawn
@@ -90,10 +93,16 @@ const render = (function () {
   function drawGame(player, people, cameraHeading) {
     clear(color.background);
     setCamera(player, cameraHeading);
-    drawCorridor();
-    drawShadows([player, ...people], kiosks);
-    for (const kiosk of kiosks) drawKiosk(kiosk);
-    drawDoor();
+    if (isCorridor) {
+      drawCorridor();
+      drawShadows([player, ...people], map.blocks.map(kioskShadow));
+      for (const kiosk of map.blocks) drawKiosk(kiosk);
+      drawDoor();
+    } else {
+      drawFloors();
+      drawShadows([player, ...people], map.shadows.filter((shadow) => isNear(shadow, player)));
+      drawScenery();
+    }
     drawPerson(player, color.playerBody, color.playerHead, color.playerLegs, color.playerFace);
     for (const person of people) {
       const look = pick(looks, person.skinLook);
@@ -222,9 +231,45 @@ const render = (function () {
       [kiosk.halfWidth * 2, height, length], [0, height / 2, 0], color.kiosk, 36);
   }
 
+  function kioskShadow(kiosk) {
+    const length = kiosk.endY - kiosk.startY;
+    return { x: kiosk.x, y: kiosk.startY + length / 2, width: kiosk.halfWidth * 2 + 0.8, length: length + 0.8 };
+  }
+
+  // Shadows far away are too small to see.
+  function isNear(patch, player) {
+    const reach = 30;
+    return Math.abs(patch.x - player.x) < reach + patch.width / 2
+      && Math.abs(patch.y - player.y) < reach + patch.length / 2;
+  }
+
+  function drawFloors() {
+    gl.uniform1f(uniform.uTile, FLOOR_TILE);
+    for (const floor of map.floors) {
+      drawBox({ x: floor.x, y: floor.y, heading: 0 }, [floor.width, 0, floor.length], [0, 0, 0],
+        color.floorLight, 6, 0, 30);
+    }
+    gl.uniform1f(uniform.uTile, 0);
+    if (!map.goal) return;
+    // The goal: a green square with a darker border, just above the floor.
+    const { x, y, width, length } = map.goal;
+    const at = { x, y, heading: 0 };
+    drawBox(at, [width, 0, length], [0, 0, 0], color.doorBorder, 6, 0.01, 30);
+    drawBox(at, [width - 0.5, 0, length - 0.5], [0, 0, 0], color.door, 6, 0.02, 30);
+  }
+
+  // Everything on the map that never moves, drawn in one go because it is a lot.
+  function drawScenery() {
+    if (!sceneries.has(map)) sceneries.set(map, buildScenery(map.boxes));
+    const scenery = sceneries.get(map);
+    use(scenery);
+    drawBox({ x: 0, y: 0, heading: 0 }, [1, 1, 1], [0, 0, 0], [1, 1, 1], scenery.count);
+    use(cube);
+  }
+
   // Soft patches on the floor. They are drawn right after the floor and before
   // everything that stands on it.
-  function drawShadows(people, kiosks) {
+  function drawShadows(people, patches) {
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     gl.depthMask(false);
@@ -239,10 +284,8 @@ const render = (function () {
     }
     gl.uniform1f(uniform.uTwist, 0);
     gl.uniform1f(uniform.uSoftness, 0.5);
-    for (const kiosk of kiosks) {
-      const length = kiosk.endY - kiosk.startY;
-      drawBox({ x: kiosk.x, y: kiosk.startY + length / 2, heading: 0 },
-        [kiosk.halfWidth * 2 + 0.8, 0, length + 0.8], [0, 0, 0], color.shadow, 6, 0, 30);
+    for (const { x, y, width, length } of patches) {
+      drawBox({ x, y, heading: 0 }, [width, 0, length], [0, 0, 0], color.shadow, 6, 0, 30);
     }
 
     gl.uniform1f(uniform.uShadow, 0);
@@ -381,12 +424,86 @@ const render = (function () {
         data.push(...normal);
       }
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    return makeShape(data, false);
+  }
+
+  // The map's boxes as one shape, with a color for every corner.
+  function buildScenery(boxes) {
+    const data = [];
+    const faces = { right: [1, 0, 0], left: [-1, 0, 0], front: [0, 0, 1], back: [0, 0, -1], top: [0, 1, 0] };
+    for (const box of boxes) {
+      if (box.wall) {
+        addWall(box);
+        continue;
+      }
+      const middle = [box.x, (box.bottom + box.top) / 2, -box.y];
+      const half = [box.width / 2, (box.top - box.bottom) / 2, box.length / 2];
+      const paint = box.color.split(".").reduce((found, name) => found[name], color);
+      const point = (x, y, z) => [middle[0] + x * half[0], middle[1] + y * half[1], middle[2] + z * half[2]];
+
+      // Two triangles, or one if d is left out, with their corners in the order WebGL
+      // needs to know which side is the outside.
+      const addFace = (normal, a, b, c, d) => {
+        const edge1 = b.map((v, i) => v - a[i]);
+        const edge2 = c.map((v, i) => v - a[i]);
+        const order = dot(cross(edge1, edge2), normal) > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c];
+        for (const corner of d ? order : order.slice(0, 3)) data.push(...corner, ...normal, ...paint);
+      };
+
+      if (box.sides) {
+        for (let i = 0; i < box.sides; i++) {
+          const [x1, z1, x2, z2, nx, nz] = [0, 1, 0.5].flatMap((step) => {
+            const angle = ((i + step) / box.sides) * 2 * Math.PI;
+            return [Math.cos(angle), Math.sin(angle)];
+          });
+          addFace([nx, 0, nz], point(x1, -1, z1), point(x2, -1, z2), point(x2, 1, z2), point(x1, 1, z1));
+          addFace([0, 1, 0], point(0, 1, 0), point(x1, 1, z1), point(x2, 1, z2));
+        }
+        continue;
+      }
+      for (const name of box.only ? [box.only] : Object.keys(faces)) {
+        const n = faces[name];
+        const corner = (a, b) => {
+          if (n[0]) return point(n[0], a, b);
+          return n[1] ? point(a, 1, b) : point(a, b, n[2]);
+        };
+        addFace(n, corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1));
+      }
+    }
+    return makeShape(data, true);
+
+    // One side of a wall, facing left of the way from its first point to its second. With
+    // a tip, it narrows to a point at that height. flip makes it face the other way.
+    function addWall({ wall: [[x1, y1], [x2, y2]], bottom, top, tip, flip, color: name }) {
+      const length = Math.hypot(x2 - x1, y2 - y1) * (flip ? -1 : 1);
+      const normal = [(y1 - y2) / length, 0, (x1 - x2) / length];
+      const [a, b, c, d] = [[x1, bottom, -y1], [x1, top, -y1], [x2, tip || top, -y2], [x2, tip || bottom, -y2]];
+      const corners = flip ? [a, c, b, a, d, c] : [a, b, c, a, c, d];
+      for (const corner of corners) data.push(...corner, ...normal, ...color[name]);
+    }
+  }
+
+  // data has a position and a normal for every corner, and a color if hasColor.
+  function makeShape(data, hasColor) {
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-    [["aPosition", 0], ["aNormal", 12]].forEach(([name, start]) => {
+    return { buffer, hasColor, count: data.length / (hasColor ? 9 : 6) };
+  }
+
+  // Draw this shape from now on.
+  function use(shape) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, shape.buffer);
+    const stride = shape.hasColor ? 36 : 24;
+    [["aPosition", 0], ["aNormal", 12], ["aColor", 24]].forEach(([name, start]) => {
       const location = gl.getAttribLocation(program, name);
+      if (name === "aColor" && !shape.hasColor) {
+        gl.disableVertexAttribArray(location);
+        gl.vertexAttrib3f(location, 1, 1, 1);
+        return;
+      }
       gl.enableVertexAttribArray(location);
-      gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 24, start);
+      gl.vertexAttribPointer(location, 3, gl.FLOAT, false, stride, start);
     });
   }
 

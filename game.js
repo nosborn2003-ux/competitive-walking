@@ -5,6 +5,8 @@ const MAX_STEP = 1 / 120; // long frames are split up, so speed doesn't depend o
 const topSpeed = CONFIG.momentum.topSpeed;
 
 let cameraHeading = 0;
+let bendLook = 0;        // how far the view is turned toward a bend coming up, on top of cameraHeading
+const onCameraRoute = { route: null, piece: 0, radius: 0 }; // where you are on it
 let cameraSpin = 0;      // how fast the camera is turning, radians per second
 let catchingUp = false;  // the camera is swinging fast after a sharp turn
 let cameraLead = 0;      // how far the camera has turned without steering you
@@ -17,11 +19,13 @@ const touchingWall = { left: false, right: false, back: false, end: false };
 function startRun(seed) {
   crowdSeed = seed;
   Object.assign(player, { x: 0, y: 0, heading: 0, speed: 0, stumble: 0, hit: null });
-  cameraHeading = cameraSpin = cameraLead = 0;
+  cameraHeading = cameraSpin = cameraLead = bendLook = 0;
+  onCameraRoute.route = map.cameraRoute;
+  onCameraRoute.piece = 0;
   catchingUp = false;
   contacts = [];
   for (const wall in touchingWall) touchingWall[wall] = false;
-  for (const kiosk of kiosks) kiosk.touchingPlayer = false;
+  for (const block of map.blocks) block.touchingPlayer = false;
   slide.reset();
   crowd.start(seed);
   run.start();
@@ -37,19 +41,20 @@ for (const id of ["play", "restart"]) {
 }
 
 function update(dt) {
-  if (!run.isPlaying()) return;
+  if (!run.isPlaying() || run.isFrozen(isStickHeld())) return;
   run.tick(dt, isStickHeld());
   slide.update(dt);
   movePlayer(dt);
   crowd.update(dt);
   contacts = [];
   for (const person of crowd.people) touchPerson(person);
-  touchKiosks();
-  touchWalls();
+  touchBlocks();
+  if (isCorridor) touchWalls();
   // The crowd can't push you off the start before the clock runs.
   if (run.isWaiting()) player.x = player.y = 0;
   moveCamera(dt);
-  if (player.y >= CONFIG.corridor.length) {
+  lookIntoBend(dt);
+  if (map.isFinished(player)) {
     run.end();
     sound.finish();
     sound.music("title", 1.2); // after the finish sound
@@ -60,7 +65,7 @@ function update(dt) {
 function movePlayer(dt) {
   const cfg = CONFIG.player;
 
-  // The stick's angle is relative to the camera.
+  // The stick's angle is relative to the camera, before it looks into a bend.
   const push = Math.min(Math.hypot(stick.x, stick.y), 1);
   let turnLeft = 0; // how far you still have to turn
   if (push > 0) {
@@ -123,14 +128,15 @@ function touchPerson(person) {
   pushApart(player, person);
 }
 
-function touchKiosks() {
-  for (const kiosk of kiosks) {
-    const contact = kioskContact(kiosk, player);
-    kiosk.touchingPlayer = touch(contact.gap, kiosk.touchingPlayer, contact.x, contact.y, 0, 0);
-    pushOutOfKiosk(contact, player);
+function touchBlocks() {
+  for (const block of map.blocks) {
+    const contact = blockContact(block, player);
+    block.touchingPlayer = touch(contact.gap, block.touchingPlayer, contact.x, contact.y, 0, 0);
+    pushOutOfBlock(contact, player);
   }
 }
 
+// The corridor's walls. On other maps the walls are blocks.
 function touchWalls() {
   const corridor = CONFIG.corridor;
   const side = corridor.width / 2 - player.radius;
@@ -176,7 +182,7 @@ function bump(closingSpeed, nx, ny, person) {
   sound.bump(strength);
   if (person) {
     knock(person, strength * cfg.otherReaction, nx, ny);
-    sound.complain(person, strength, player, cameraHeading);
+    sound.complain(person, strength, player, viewHeading());
   }
 }
 
@@ -204,6 +210,51 @@ function moveCamera(dt) {
   // The stick is relative to the camera, so a fast swing would keep turning you in
   // circles. While catching up, remember the swing so it does not steer you.
   if (catchingUp && isStickHeld()) cameraLead += cameraSpin * dt;
+}
+
+// The way the camera points.
+function viewHeading() {
+  return cameraHeading + bendLook;
+}
+
+// Turn the view toward where the path goes, before you get to a bend.
+function lookIntoBend(dt) {
+  if (!map.cameraRoute) return;
+  const cfg = CONFIG.giftShop;
+  const radians = Math.PI / 180;
+  onCameraRoute.x = player.x;
+  onCameraRoute.y = player.y;
+  findOnRoute(onCameraRoute);
+  const placeAt = (along) => {
+    const place = { route: map.cameraRoute, radius: 0 };
+    putOnRoute(place, along, 0);
+    return place;
+  };
+  const { along } = onCameraRoute;
+  const here = placeAt(along);
+  const ahead = placeAt(along + cfg.bendLookAhead);
+  const pathHeading = Math.atan2(ahead.x - here.x, ahead.y - here.y);
+
+  // How much the path bends around here. On a straight stretch this is nothing, and the
+  // camera only follows you.
+  const before = placeAt(Math.max(along - cfg.bendLookBehind, map.cameraRoute.start));
+  const bend = angleBetween(before.routeHeading, pathHeading);
+  const missing = angleBetween(cameraHeading, pathHeading);
+  const most = Math.min(Math.abs(bend), cfg.bendMostTurn * radians);
+  const isHelpful = missing * bend > 0 && Math.abs(angleBetween(player.heading, pathHeading)) < Math.PI * 0.6;
+  const wanted = isHelpful ? clamp(missing, -most, most) : 0;
+  bendLook += (wanted - bendLook) * ease(dt, cfg.bendTurnTime);
+
+  // Once more of the bend is behind you than ahead, hand the turn over to the camera you
+  // steer by. The view stays the same, but up on the stick becomes up on the screen again.
+  const passed = angleBetween(before.routeHeading, here.routeHeading);
+  const left = angleBetween(here.routeHeading, pathHeading);
+  if (passed * bendLook > 0 && Math.abs(passed) > Math.abs(left)) {
+    const share = 1 - Math.abs(left / passed);
+    const handOver = bendLook * share * ease(dt, cfg.bendAlignTime);
+    cameraHeading += handOver;
+    bendLook -= handOver;
+  }
 }
 
 function isStickHeld() {
@@ -236,10 +287,10 @@ function frame(now) {
   const steps = Math.ceil(elapsed / MAX_STEP);
   for (let i = 0; i < steps; i++) update(elapsed / steps);
   if (run.isPlaying()) {
-    render.game(player, crowd.people, cameraHeading);
+    render.game(player, crowd.people, viewHeading());
     run.showClock();
     slide.showButton();
-    sound.crowdAround(crowd.people, player, cameraHeading, elapsed);
+    if (!run.isFrozen(false)) sound.crowdAround(crowd.people, player, viewHeading(), elapsed);
   } else {
     render.character(elapsed, run.openSpace());
   }

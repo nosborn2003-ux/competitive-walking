@@ -28,10 +28,26 @@ const COLORS = {
   floorLight: "#eadfc6", // the two tile colors
   floorDark: "#d9ccb0",
   walls: "#8fb0a8",
+  wallTrim: "#4f7a74",   // the bands along the walls on the way to the gift shop
   background: "#e5cfae", // above the walls: pale sand
+  arrow: "#56e04a",      // on the walls at each turn; brighter than the door
   kiosk: "#1f4443",      // dark teal
-  door: "#2fa344",       // grass
+  door: "#2fa344",       // grass; also the goal in the food court
   doorBorder: "#1f6a2c",
+  restaurants: ["#cf9a2e", "#b0532f", "#c98b80", "#6a4330"], // signs and counters; no green, so the goal stands out
+  restaurantInside: "#4a3426",
+  table: "#a06a42",
+  chair: "#e0b873",
+  chairLeg: "#6a4330",
+  stool: "#cf9a2e",
+  coffeeShop: "#6a4330",
+  coffeeCounter: "#a06a42",
+  coffeeCup: "#fff6e6",
+  fountain: "#c9b48f",
+  water: "#a9d3cf",
+  giftShop: "#cf9a2e",   // the front of the shop
+  planter: "#6a4330",
+  plant: "#7f8a3c",
   shadow: "#3a2a1a",
   shadowStrength: 0.4,   // 0 = no shadows, 1 = solid
 
@@ -45,13 +61,19 @@ const COLORS = {
   slideButton: "#1c49d8cc",   // cobalt like you; see-through
   slideButtonText: "#ffffff",
 
+  pauseShade: "#00000066",    // over the game while it is paused; see-through
+
   // --- Start and finish screens ---
   screenBackground: "#e5cfae",
   titleText: "#222222",       // also your time on the finish screen
   bestText: "#222222",
   playButton: "#2fa344", // same as the door
   playButtonText: "#ffffff",
-  settingsText: "#222222",
+  levelButton: "#fff6e6",
+  levelText: "#222222",
+  levelPicked: "#1c49d8", // the level you will play; cobalt like you
+  levelPickedText: "#ffffff",
+  settingsText: "#222222",       // also "Back to title"
   settingsButton: "#fff6e6",
 };
 

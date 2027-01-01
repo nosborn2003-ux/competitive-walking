@@ -86,7 +86,7 @@ body.flipped #slide {
 
 #menu {
   position: fixed;
-  top: 60px; /* below the restart button */
+  top: 60px; /* below the pause button */
   right: 10px;
   display: flex;
   flex-direction: column;
@@ -160,17 +160,31 @@ body.flipped #slide {
   text-align: center;
 }
 
-#restart {
+#pause {
   position: fixed;
   top: 4px;
   right: 4px;
-  padding: 10px 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
   border: 0;
   background: none;
-  color: var(--clockText);
-  font: 20px Righteous, sans-serif;
-  text-shadow: 0 1px 3px var(--clockShadow);
   touch-action: manipulation;
+}
+
+/* The two lines of the pause sign. */
+#pause::before,
+#pause::after {
+  content: "";
+  width: 7px;
+  height: 24px;
+  border-radius: 2px;
+  background: var(--clockText);
+  box-shadow: 0 1px 3px var(--clockShadow);
 }
 
 /* Shown until you first move. */
@@ -191,7 +205,7 @@ body.flipped #slide {
   pointer-events: none;
 }
 
-/* On a sideways phone there is only room between the times and the restart button. */
+/* On a sideways phone there is only room between the clock and the pause button. */
 @media (max-height: 450px) {
   #hint {
     top: 6px;
@@ -201,6 +215,36 @@ body.flipped #slide {
 #hint p {
   margin: 2px 0 0;
   font-size: 17px;
+}
+
+/* Covers the whole screen, so nothing behind it can be touched. */
+#pause-menu {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: var(--pauseShade);
+}
+
+#pause-menu div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(300px, 85%);
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--screenBackground);
+  color: var(--titleText);
+  font-family: Righteous, sans-serif;
+  text-align: center;
+}
+
+#pause-menu h2 {
+  margin: 0 0 4px;
+  font-weight: normal;
+  font-size: 30px;
 }
 
 /* The start and finish screen. The character is drawn behind it by render.js. */
@@ -235,6 +279,30 @@ body.flipped #slide {
   font-size: 22px;
 }
 
+/* The level picker on the title screen. */
+#levels {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+#levels button {
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--levelButton);
+  color: var(--levelText);
+  font: 20px Righteous, sans-serif;
+  touch-action: manipulation;
+}
+
+#levels button.selected {
+  background: var(--levelPicked);
+  color: var(--levelPickedText);
+}
+
+#back-to-title,
 #open-settings {
   display: block;
   margin: 10px auto 0;
@@ -244,6 +312,32 @@ body.flipped #slide {
   color: var(--settingsText);
   font: 18px Righteous, sans-serif;
   touch-action: manipulation;
+}
+
+/* On a sideways phone the buttons share one row, to leave room for the character. */
+@media (max-height: 450px) {
+  #screen {
+    padding: 14px 20px;
+  }
+
+  #controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    column-gap: 14px;
+  }
+
+  #best {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  #levels,
+  #back-to-title,
+  #open-settings {
+    margin: 0;
+  }
 }
 
 /* Covers the start and finish screen while it is open. */
@@ -266,6 +360,10 @@ body.flipped #slide {
 
 #settings button {
   width: min(300px, 90%);
+}
+
+#settings button,
+#pause-menu button {
   padding: 14px;
   border: 0;
   border-radius: 10px;
@@ -275,6 +373,7 @@ body.flipped #slide {
   touch-action: manipulation;
 }
 
+#pause-menu #resume,
 #settings #close-settings {
   background: var(--playButton);
   color: var(--playButtonText);

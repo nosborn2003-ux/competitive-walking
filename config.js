@@ -6,6 +6,8 @@ const CONFIG = {
   // Mechanics that can be switched on and off in the test menu.
   toggles: {},
 
+  map: "corridor",        // the level that is picked the first time someone plays
+
   player: {
     speedUpTime: 0.35,    // higher = slower to pick up speed, up to walkSpeed below
     slowDownTime: 0.25,   // higher = slower to lose speed
@@ -134,6 +136,45 @@ const CONFIG = {
     behindStart: 10,      // extra corridor behind the start
     width: 8,
     wallHeight: 3,
+  },
+
+  // The way to the gift shop. Its shape is in giftshop.js. Kiosks and the door use the
+  // numbers of the corridor.
+  giftShop: {
+    people: 150,          // walking around, not counting the line
+    shortWay: 0.8,        // part of the people going your way (0 to 1) who take the short way
+                          // past the line; of those coming toward you, the rest do
+    peopleInLine: 6,      // at the coffee shop
+    lineSpacing: 0.9,     // from one person in line to the next; 0.9 leaves a 0.4 gap
+    planterHeight: 0.8,
+    doorWidth: 5,
+    wallHeight: 4,        // well above the camera, so the top edge shows where a wall turns
+    trimHeight: 0.35,     // the dark band along the floor and the top of the walls
+    // The camera turns toward where the path goes before you get to a bend. This doesn't
+    // steer you: you keep walking the way you were until you move the stick.
+    bendLookAhead: 9,     // how far ahead it looks; higher = turns earlier
+    bendLookBehind: 8,    // how far past a bend it keeps helping
+    bendMostTurn: 60,     // the most it turns away from where you walk, in degrees
+    bendTurnTime: 0.5,    // higher = turns more gently
+    bendAlignTime: 0.4,   // after a bend: how long until up on the stick matches the screen again
+  },
+
+  // The food court. The shape of the room is in foodcourt.js.
+  foodCourt: {
+    size: 72,             // how wide and how long the room is
+    walkway: 7,           // open floor along the edges of the room
+    entranceWidth: 14,
+    entranceLength: 30,   // from the start to the room
+    wallHeight: 4,
+    goalSize: 4,          // the green square you have to reach
+    barWidth: 2.6,
+    stoolSpacing: 1.3,
+    tableRadius: 0.6,     // round tables
+    longTableLength: 2.2,
+    tableSpacing: 2.9,    // between two tables in a group; 2.9 leaves 0.5 between the chairs
+    groupSpacing: 8,      // between the middles of two groups of tables
+    planterSpacing: 13,
+    planterGap: 3.2,
   },
 
   // The green door in the far wall. Walking through it finishes the run.

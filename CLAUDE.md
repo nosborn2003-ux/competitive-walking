@@ -84,6 +84,25 @@ Add to this section only when the designer makes a decision, in their words.
   large green door in the far wall that you have to walk through, not the entire
   wall. It has a slightly darker border. The crowd doesn't block the space in
   front of it.
+- **Levels:** the corridor and the gift shop are separate levels, each with its own best
+  time. The corridor is a soft tutorial. A level picker is on the title screen.
+- **Gift shop level:** a more complicated version of
+  the corridor, to learn the game before a more open level. You walk to the gift shop: an
+  entrance, an easy turn, a shorter hall with two kiosks, and a harder turn at a coffee
+  shop. Its line sticks out into the path and is an obstacle, so the long way around the
+  shop is only a backup. Then low planters that make three lanes, a round fountain, and
+  the green entrance of the gift shop. Both inside corners are cut off, so you can see
+  who is coming. Walls are taller, with a dark band along the floor and the top, and
+  an arrow at each turn points where to go.
+- **Camera at turns:** (compared with no early turn, and this is better) it turns toward a bend a bit before you get there, but you keep
+  steering yourself. Once you're through the bend, up on the stick matches the screen
+  again. (Holding up to follow the camera was tried: you steer is better.)
+- **Food court (in the test menu, being built in steps):** a big open room with
+  restaurants along the edges and a thinner entrance. The left side opens to the mall,
+  with planters that stop you. Three routes that take about the same time: left is the
+  shortest with the most lines, the middle goes through the tables, and right is
+  longer with fewer people. A run takes about a minute. The goal is a green square on
+  the floor, with a green restaurant behind it.
 - **Look:** retro colors. You are cobalt with deep cherry legs. The crowd is mustard,
   rust, avocado, dusty pink and chocolate, but no teal people: teal on teal is
   bad. Cream floor, pale teal walls, dark teal kiosks, grass green door. The
@@ -108,7 +127,8 @@ Add to this section only when the designer makes a decision, in their words.
 - **Music:** "Mall stroll" for the title screen and "Power walk" for the actual game.
 - **Settings:** a button on the start and finish screen. Sound on or off, and
   swapping the sides of the stick and the slide button.
-- **Restart during a run:** a button in the top right.
+- **Pause:** a button in the top right, instead of restart. It opens a small menu to
+  resume, restart or go back to the title screen.
 - **Instructions:** how to move ("Hold and drag to walk") and what the goal is. They show until
   you first move. Players learn to avoid people by playing.
 - **Text:** your time and best time, on the start and finish screen. Only the
@@ -145,4 +165,5 @@ Add to this section only when the designer makes a decision, in their words.
   wanted.
 - **Start and finish screen:** "Competitive Walking Simulator", your character
   walking, your best time and a play button. When you finish, your
-  time is the main thing, very large in place of the title, with "Play again". No "back to menu" for now.
+  time is the main thing, very large in place of the title, with "Play again" and
+  "Back to title".

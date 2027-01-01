@@ -7,7 +7,7 @@ const slide = (function () {
   let age = Infinity; // seconds since the last slide began
 
   function begin() {
-    if (run.isPlaying() && age >= cfg.time + cfg.recharge) age = 0;
+    if (run.isPlaying() && !run.isFrozen(false) && age >= cfg.time + cfg.recharge) age = 0;
   }
 
   function reset() {
@@ -34,7 +34,7 @@ const slide = (function () {
     begin();
   });
 
-  // The key must not also press a button that was clicked earlier, such as Restart.
+  // The key must not also press a button that was clicked earlier, such as Pause.
   for (const type of ["keydown", "keyup"]) {
     window.addEventListener(type, (e) => {
       if (!run.isPlaying() || e.key !== CONFIG.keys.slide) return;

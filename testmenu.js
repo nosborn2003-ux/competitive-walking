@@ -81,6 +81,7 @@ let crowdSeed = (function () {
   const restart = addButton(list, "Restart", false, goSameCrowd);
   addButton(list, "New crowd", false, () => {
     address.set("crowd", newCrowdSeed());
+    address.set("map", CONFIG.map);
     go(address);
   });
 
@@ -89,8 +90,9 @@ let crowdSeed = (function () {
 
   // A row with - and +. The new number is used from the next restart, so you can
   // tap several times first.
-  function addAdjustment({ label, setting, step, min, max }) {
+  function addAdjustment({ label, setting, step, min, max, map }) {
     const row = document.createElement("div");
+    if (map) row.dataset.map = map; // map.js hides it on the other maps
     row.className = "adjustment";
     const text = document.createElement("span");
     let value = getSetting(setting);
@@ -126,6 +128,7 @@ let crowdSeed = (function () {
   // Keep the crowd that is on screen, so versions can be compared.
   function goSameCrowd() {
     address.set("crowd", crowdSeed);
+    address.set("map", CONFIG.map);
     go(address);
   }
 
