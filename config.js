@@ -39,6 +39,14 @@ const CONFIG = {
     deadZone: 0.08,       // part of the stick (0 to 1) that does nothing
   },
 
+  // The shoulder slide: turning sideways to fit through a narrow gap.
+  slide: {
+    width: 0.3,           // how narrow you get; normally you are 0.5
+    time: 0.8,            // how long one slide takes, with turning there and back
+    turnTime: 0.1,        // how long turning sideways takes, and turning back
+    recharge: 1.5,        // wait after a slide before the next one
+  },
+
   camera: {
     distance: 4,          // how far behind you
     height: 2.8,
@@ -157,5 +165,6 @@ const CONFIG = {
 
   keys: {
     topDown: "t",
+    slide: " ",           // the space bar
   },
 };

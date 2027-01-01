@@ -13,6 +13,8 @@ const PRESETS = {
 // Numbers you can change with - and + in the test menu.
 // Add needs: "name" to one to hide it unless that toggle is switched on.
 const ADJUSTMENTS = [
+  { label: "Slide time", setting: "slide.time", step: 0.1, min: 0.3, max: 2 },
+  { label: "Slide recharge", setting: "slide.recharge", step: 0.25, min: 0, max: 5 },
   { label: "People", setting: "crowd.people", step: 10, min: 0, max: 250 },
   { label: "Kiosk width", setting: "kiosks.width", step: 0.5, min: 1, max: 5 },
   { label: "Space between", setting: "kiosks.gap", step: 1, min: 5, max: 30 },

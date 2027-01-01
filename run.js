@@ -32,6 +32,7 @@ const run = (function () {
 
   function start() {
     state = "ready";
+    document.body.classList.add("playing");
     time = 0;
     screen.hidden = true;
     clock.hidden = restart.hidden = hint.hidden = false;
@@ -48,6 +49,7 @@ const run = (function () {
 
   function end() {
     state = "screen";
+    document.body.classList.remove("playing");
     if (best === null || time < best) {
       best = time;
       saveBest(best);
@@ -70,8 +72,7 @@ const run = (function () {
   }
 
   function showClock() {
-    const digits = format(time).replace(/\d/g, `<span class="digit">$&</span>`);
-    clock.innerHTML = digits + (best === null ? "" : `<br>Best ${format(best)}`);
+    clock.innerHTML = format(time).replace(/\d/g, `<span class="digit">$&</span>`);
   }
 
   function format(seconds) {

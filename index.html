@@ -21,19 +21,25 @@
 <body>
   <canvas id="view"></canvas>
   <div id="stick"><div id="knob"></div></div>
+  <button id="slide">Slide</button>
   <div id="clock"></div>
   <button id="restart">Restart</button>
   <div id="hint">
     Hold and drag to walk
     <p>Race to the green door</p>
-    <p>Bumping into people slows you down</p>
   </div>
   <div id="screen">
     <h1 id="title">Competitive Walking Simulator</h1>
     <div>
       <p id="best"></p>
       <button id="play">Play</button>
+      <button id="open-settings">Settings</button>
+    </div>
+    <div id="settings">
+      <h2>Settings</h2>
       <button id="mute"></button>
+      <button id="sides"></button>
+      <button id="close-settings">Done</button>
     </div>
   </div>
   <div id="menu"></div>
@@ -45,12 +51,14 @@
   <script src="testmenu.js"></script>
   <script src="music.js"></script>
   <script src="sound.js"></script>
+  <script src="settings.js"></script>
   <script src="stick.js"></script>
   <script src="player.js"></script>
   <script src="render.js"></script>
   <script src="kiosks.js"></script>
   <script src="crowd.js"></script>
   <script src="run.js"></script>
+  <script src="slide.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

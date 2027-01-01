@@ -22,6 +22,7 @@ function startRun(seed) {
   contacts = [];
   for (const wall in touchingWall) touchingWall[wall] = false;
   for (const kiosk of kiosks) kiosk.touchingPlayer = false;
+  slide.reset();
   crowd.start(seed);
   run.start();
   sound.music("game");
@@ -38,6 +39,7 @@ for (const id of ["play", "restart"]) {
 function update(dt) {
   if (!run.isPlaying()) return;
   run.tick(dt, isStickHeld());
+  slide.update(dt);
   movePlayer(dt);
   crowd.update(dt);
   contacts = [];
@@ -234,6 +236,7 @@ function frame(now) {
   if (run.isPlaying()) {
     render.game(player, crowd.people, cameraHeading);
     run.showClock();
+    slide.showButton();
     sound.crowdAround(crowd.people, player, cameraHeading, elapsed);
   } else {
     render.character(elapsed, run.openSpace());

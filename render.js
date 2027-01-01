@@ -234,8 +234,10 @@ const render = (function () {
 
     gl.uniform1f(uniform.uSoftness, 0.35);
     for (const person of people) {
+      gl.uniform1f(uniform.uTwist, slideTwist(person));
       drawBox(person, [person.width + 0.4, 0, person.depth + 0.5], [0, 0, 0], color.shadow, 6, 0, 30);
     }
+    gl.uniform1f(uniform.uTwist, 0);
     gl.uniform1f(uniform.uSoftness, 0.5);
     for (const kiosk of kiosks) {
       const length = kiosk.endY - kiosk.startY;
@@ -247,6 +249,11 @@ const render = (function () {
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
+  }
+
+  // In a shoulder slide everything but the head turns sideways.
+  function slideTwist(person) {
+    return ((person.sideways || 0) * Math.PI) / 2;
   }
 
   // Two legs, a body and a head, with a face that marks the front.
@@ -264,16 +271,19 @@ const render = (function () {
     // Swung legs reach less far down, so lower the whole person to keep the feet on the floor.
     const lift = -hip * (1 - Math.cos(swing));
 
+    const sideways = slideTwist(person);
     gl.uniform1f(uniform.uHip, hip);
+    gl.uniform1f(uniform.uTwist, sideways);
     for (const side of [-1, 1]) {
       gl.uniform1f(uniform.uSwing, swing * side);
       drawBox(person, [width * 0.38, hip, depth * 0.65], [side * width * 0.25, hip / 2, 0], legColor, 36, lift);
     }
     // Everything above the hip moves together after a bump.
     const pose = person.hit ? hitPose(person) : { forward: 0, right: 0, twist: 0 };
-    bend(pose.forward, pose.right, pose.twist);
+    bend(pose.forward, pose.right, pose.twist + sideways);
 
     drawBox(person, [width, bodyHeight, depth], [0, hip + bodyHeight / 2, 0], bodyColor, 36, lift);
+    bend(pose.forward, pose.right, pose.twist);
     // The head: hair at the back and on top, and a face that fills the rest of the
     // front, level with the hair.
     const headWidth = width * 0.55;

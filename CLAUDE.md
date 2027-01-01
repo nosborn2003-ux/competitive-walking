@@ -48,15 +48,19 @@ Add to this section only when the designer makes a decision, in their words.
 - **Controls:** a joystick on the screen that controls speed and direction,
   because speeding up and slowing down is a key part of finding gaps or slowing
   behind a crowd.
-  - Touch anywhere and a large stick appears. Its angle is your direction
+  - A large stick stays in the bottom right. Its angle is your direction
     (relative to the camera), and how far you push is your speed.
   - Walking speed eases toward the stick's position. Letting go eases you to a
     stop.
   - The camera slowly follows behind.
   - On a computer, the same stick is dragged with the mouse. No other control
     scheme for the prototype.
-  - The stick stays where you first touched. A stick that follows your thumb and a
-    locked stick in the bottom right were tried, and the original is the best.
+  - A stick that appears where you touch and one that follows your thumb were tried,
+    and the locked stick is the best.
+- **Shoulder slide:** a quick tap on a button in the bottom left (space bar on a
+  computer) turns you sideways to fit through a narrow gap. You keep full steering.
+  While it recharges, the button's color returns from bottom to top.
+  - No tutorial and no tip for it: players learn by playing.
 - **Platform:** playable on mobile.
 - **Contact:** bump and stumble, scaled by how hard you hit. The whole point is
   that you are trying to avoid people and be aware of unpredictable movement.
@@ -99,11 +103,13 @@ Add to this section only when the designer makes a decision, in their words.
   sound gamey, not too realistic. People near you have footsteps and murmur, and
   someone you bump into complains.
 - **Music:** "Mall stroll" for the title screen and "Power walk" for the actual game.
-- **Mute button:** on the start and finish screen.
+- **Settings:** a button on the start and finish screen. Sound on or off, and
+  swapping the sides of the stick and the slide button.
 - **Restart during a run:** a button in the top right.
-- **Instructions:** how to move ("Hold and drag to walk"), what the goal is and what to avoid. They show until
-  you first move.
-- **Text:** your time and best time, on the start and finish screen.
+- **Instructions:** how to move ("Hold and drag to walk") and what the goal is. They show until
+  you first move. Players learn to avoid people by playing.
+- **Text:** your time and best time, on the start and finish screen. Only the
+  clock shows during a run.
 - **Movement:** feels good. Maneuvering is the main thing and slowing down is
   secondary (maybe come back to add it).
 - **Test menu:** presets and toggles for different settings and prototype

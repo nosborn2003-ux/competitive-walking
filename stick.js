@@ -1,4 +1,5 @@
-// On-screen joystick. It appears wherever you touch or click.
+// On-screen joystick in a bottom corner. Any touch or click on its half of the
+// screen moves it.
 // stick.x and stick.y go from -1 to 1 (right and up are positive).
 
 const stick = { x: 0, y: 0 };
@@ -34,17 +35,17 @@ const stick = { x: 0, y: 0 };
   function release() {
     pointerId = null;
     stick.x = stick.y = 0;
-    base.style.display = "none";
+    knob.style.transform = "";
   }
 
   window.addEventListener("pointerdown", (e) => {
     if (pointerId !== null || e.button !== 0) return;
+    const onLeft = e.clientX < window.innerWidth / 2;
+    if (onLeft !== settings.isFlipped()) return;
     pointerId = e.pointerId;
-    centerX = e.clientX;
-    centerY = e.clientY;
-    base.style.left = centerX - radius + "px";
-    base.style.top = centerY - radius + "px";
-    base.style.display = "block";
+    const place = base.getBoundingClientRect();
+    centerX = place.left + radius;
+    centerY = place.top + radius;
     move(e);
   });
   window.addEventListener("pointermove", (e) => {

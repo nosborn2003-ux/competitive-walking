@@ -27,10 +27,13 @@ html, body {
   touch-action: none;
 }
 
-/* The stick's size comes from config.js. It never blocks touches. */
+/* The stick is in one bottom corner and the slide button in the other. The stick's
+   size comes from config.js. It never blocks touches. */
 #stick {
   position: fixed;
   display: none;
+  right: 24px;
+  bottom: 40px;
   box-sizing: border-box;
   border: 2px solid var(--stickRing);
   border-radius: 50%;
@@ -47,6 +50,38 @@ html, body {
   margin: -20% 0 0 -20%;
   border-radius: 50%;
   background: var(--stickKnob);
+}
+
+#slide {
+  position: fixed;
+  display: none;
+  left: 24px;
+  bottom: 70px;
+  width: 100px;
+  height: 100px;
+  padding: 0;
+  border: 2px solid var(--stickRing);
+  border-radius: 50%;
+  background: linear-gradient(to top, var(--slideButton) var(--charge), var(--stickFill) var(--charge));
+  color: var(--slideButtonText);
+  font: 24px Righteous, sans-serif;
+  touch-action: none;
+}
+
+body.playing #stick,
+body.playing #slide {
+  display: block;
+}
+
+/* Swapped in the settings. */
+body.flipped #stick {
+  left: 24px;
+  right: auto;
+}
+
+body.flipped #slide {
+  left: auto;
+  right: 24px;
 }
 
 #menu {
@@ -200,15 +235,49 @@ html, body {
   font-size: 22px;
 }
 
-#mute {
+#open-settings {
   display: block;
   margin: 10px auto 0;
   padding: 10px 20px;
   border: 0;
   background: none;
-  color: var(--muteText);
+  color: var(--settingsText);
   font: 18px Righteous, sans-serif;
   touch-action: manipulation;
+}
+
+/* Covers the start and finish screen while it is open. */
+#settings {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  background: var(--screenBackground);
+}
+
+#settings h2 {
+  margin: 0 0 6px;
+  font-weight: normal;
+  font-size: 32px;
+}
+
+#settings button {
+  width: min(300px, 90%);
+  padding: 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--settingsButton);
+  color: var(--settingsText);
+  font: 20px Righteous, sans-serif;
+  touch-action: manipulation;
+}
+
+#settings #close-settings {
+  background: var(--playButton);
+  color: var(--playButtonText);
 }
 
 #play {

@@ -11,6 +11,7 @@ const player = {
   depth: CONFIG.player.depth,
   height: CONFIG.player.height,
   radius: CONFIG.player.radius,
+  sideways: 0, // how far you are turned for a shoulder slide, from 0 to 1
   stride: 0,  // where in the walking cycle the legs are, in radians
 };
 

@@ -40,8 +40,10 @@ const COLORS = {
   clockShadow: "#ffffff66",   // see-through
   hintPanel: "#e5cfaee6",     // behind the instructions; slightly see-through
   stickRing: "#ffffffb3",     // see-through
-  stickFill: "#00000033",     // see-through
+  stickFill: "#00000033",     // see-through; also the slide button while it is empty
   stickKnob: "#ffffffcc",     // see-through
+  slideButton: "#1c49d8cc",   // cobalt like you; see-through
+  slideButtonText: "#ffffff",
 
   // --- Start and finish screens ---
   screenBackground: "#e5cfae",
@@ -49,7 +51,8 @@ const COLORS = {
   bestText: "#222222",
   playButton: "#2fa344", // same as the door
   playButtonText: "#ffffff",
-  muteText: "#222222",
+  settingsText: "#222222",
+  settingsButton: "#fff6e6",
 };
 
 // Make the colors available to style.css, for example as var(--clockText).
